@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USUARIO
+}
+
+enum TxType {
+  INGRESO
+  GASTO
+}
+
+enum AccountType {
+  EFECTIVO
+  DEBITO
+  TARJETA
+}
+
+enum Frequency {
+  DIARIA
+  SEMANAL
+  MENSUAL
+  ANUAL
+}
+
+model User {
+  id           String   @id @default(uuid())
+  nombre       String
+  email        String   @unique
+  passwordHash String
+  rol          Role     @default(USUARIO)
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  budgets      Budget[]
+  recurring    Recurring[]
+
+  @@map("users")
+}
+
+model Account {
+  id           String      @id @default(uuid())
+  userId       String
+  nombre       String
+  tipo         AccountType
+  saldoInicial Decimal     @default(0) @db.Decimal(12, 2)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  recurring    Recurring[]
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Category {
+  id     String  @id @default(uuid())
+  userId String? // nulo = categoría global
+  nombre String
+  tipo   TxType
+  color  String  @default("#607d8b")
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  recurring    Recurring[]
+
+  @@unique([userId, nombre, tipo])
+  @@map("categories")
+}
+
+model Transaction {
+  id         String   @id @default(uuid())
+  userId     String
+  accountId  String
+  categoryId String
+  monto      Decimal  @db.Decimal(12, 2)
+  tipo       TxType
+  fecha      DateTime
+  nota       String?
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account  @relation(fields: [accountId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@index([userId, fecha])
+  @@map("transactions")
+}
+
+model Budget {
+  id         String  @id @default(uuid())
+  userId     String
+  categoryId String
+  mes        Int
+  anio       Int
+  limite     Decimal @db.Decimal(12, 2)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId, mes, anio])
+  @@map("budgets")
+}
+
+model Recurring {
+  id           String    @id @default(uuid())
+  userId       String
+  accountId    String
+  categoryId   String
+  monto        Decimal   @db.Decimal(12, 2)
+  tipo         TxType
+  nota         String?
+  frecuencia   Frequency
+  proximaFecha DateTime
+  activo       Boolean   @default(true)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account  @relation(fields: [accountId], references: [id])
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@map("recurring")
+}
