@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Account, Category, CategorySummary, MonthlySummary, TransactionFilters, TransactionInput, TransactionPage,
+  Account, Category, CategoryInput, CategorySummary, MonthlySummary, TransactionFilters, TransactionInput,
+  TransactionPage, Trend,
 } from './models';
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +11,9 @@ export class ApiService {
 
   accounts() { return this.http.get<Account[]>('/api/accounts'); }
   categories() { return this.http.get<Category[]>('/api/categories'); }
+  createCategory(c: CategoryInput) { return this.http.post<Category>('/api/categories', c); }
+  updateCategory(id: string, c: Partial<Omit<CategoryInput, 'global'>>) { return this.http.put<Category>(`/api/categories/${id}`, c); }
+  deleteCategory(id: string) { return this.http.delete(`/api/categories/${id}`); }
 
   transactions(f: TransactionFilters) {
     let params = new HttpParams().set('page', f.page).set('limit', f.limit);
@@ -28,5 +32,9 @@ export class ApiService {
   }
   summaryByCategory(mes: number, anio: number) {
     return this.http.get<CategorySummary>('/api/summary/by-category', { params: { mes, anio } });
+  }
+  /** Últimos `meses` meses que terminan en mes/anio. */
+  trend(meses: number, mes: number, anio: number) {
+    return this.http.get<Trend>('/api/summary/trend', { params: { meses, mes, anio } });
   }
 }

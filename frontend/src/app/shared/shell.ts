@@ -18,6 +18,7 @@ import { AuthService } from '../core/auth.service';
       <span>Control de Gastos</span>
       <a mat-button routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
       <a mat-button routerLink="/movimientos" routerLinkActive="active">Movimientos</a>
+      <a mat-button routerLink="/categorias" routerLinkActive="active">Categorías</a>
       <span class="spacer"></span>
       <span class="who">{{ auth.user()?.nombre }}</span>
       <button mat-icon-button (click)="auth.logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
