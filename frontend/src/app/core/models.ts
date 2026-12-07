@@ -6,6 +6,7 @@ export interface AuthResponse { accessToken: string; user: User; }
 
 export interface Account { id: string; nombre: string; tipo: string; saldoInicial: string; }
 export interface Category { id: string; userId: string | null; nombre: string; tipo: TxType; color: string; }
+export interface CategoryInput { nombre: string; tipo: TxType; color?: string; global?: boolean; }
 
 export interface Transaction {
   id: string;
@@ -27,6 +28,15 @@ export interface TransactionFilters {
 }
 
 export interface MonthlySummary { mes: number; anio: number; ingresos: string; gastos: string; balance: string; movimientos: number; }
+export interface TrendItem { mes: number; anio: number; ingresos: string; gastos: string; balance: string; }
+export interface Trend { meses: number; items: TrendItem[]; }
+
+/** Extrae el mensaje de error que devuelve la API ({ message }), si lo hay. */
+export function apiError(err: unknown, fallback: string): string {
+  const msg = (err as { error?: { message?: string | string[] } })?.error?.message;
+  return Array.isArray(msg) ? msg.join('. ') : msg || fallback;
+}
+
 export interface CategorySummary {
   mes: number; anio: number; tipo: TxType; total: string;
   items: { categoryId: string; nombre: string; color: string; total: string; movimientos: number; porcentaje: number }[];

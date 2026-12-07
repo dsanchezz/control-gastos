@@ -1,43 +1,48 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { PasswordModule } from 'primeng/password';
 import { AuthService } from '../../core/auth.service';
+import { AuthHero } from './auth-hero';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, RouterLink, InputTextModule, PasswordModule, ButtonModule, MessageModule, AuthHero],
   styleUrl: './auth-card.scss',
   template: `
-    <div class="wrap">
-      <mat-card>
-        <h1>Crear cuenta</h1>
-        <p class="sub">Empieza a controlar tus gastos</p>
+    <app-auth-hero />
+    <div class="panel">
+      <div class="box">
+        <h1>Crea tu cuenta</h1>
+        <p class="sub">Empieza a controlar tus gastos en minutos.</p>
         <form [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field>
-            <mat-label>Nombre</mat-label>
-            <input matInput formControlName="nombre" autocomplete="name" />
-            @if (form.controls.nombre.touched && form.controls.nombre.invalid) { <mat-error>Requerido</mat-error> }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Email</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="username" />
-            @if (form.controls.email.touched && form.controls.email.invalid) { <mat-error>Email no válido</mat-error> }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Contraseña</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="new-password" />
-            @if (form.controls.password.touched && form.controls.password.invalid) { <mat-error>Mínimo 8 caracteres</mat-error> }
-          </mat-form-field>
-          @if (error()) { <p class="error">{{ error() }}</p> }
-          <button mat-flat-button type="submit" [disabled]="loading()">Registrarme</button>
+          <div class="field">
+            <label for="nombre">Nombre</label>
+            <input pInputText id="nombre" formControlName="nombre" autocomplete="name" [fluid]="true"
+              [invalid]="form.controls.nombre.touched && form.controls.nombre.invalid" />
+            @if (form.controls.nombre.touched && form.controls.nombre.invalid) { <small class="error">Requerido</small> }
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input pInputText id="email" type="email" formControlName="email" autocomplete="username" [fluid]="true"
+              [invalid]="form.controls.email.touched && form.controls.email.invalid" />
+            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Email no válido</small> }
+          </div>
+          <div class="field">
+            <label for="password">Contraseña</label>
+            <p-password inputId="password" formControlName="password" [toggleMask]="true" autocomplete="new-password"
+              [fluid]="true" promptLabel="Mínimo 8 caracteres" weakLabel="Débil" mediumLabel="Media" strongLabel="Fuerte" />
+            @if (form.controls.password.touched && form.controls.password.invalid) { <small class="error">Mínimo 8 caracteres</small> }
+          </div>
+          @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle">{{ error() }}</p-message> }
+          <p-button type="submit" label="Crear cuenta" [loading]="loading()" [fluid]="true" />
         </form>
         <p class="alt">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
-      </mat-card>
+      </div>
     </div>
   `,
 })
