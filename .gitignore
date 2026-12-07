@@ -5,3 +5,6 @@ dist/
 .DS_Store
 .angular/
 coverage/
+
+# Artefactos de compilación de TypeScript
+*.tsbuildinfo
