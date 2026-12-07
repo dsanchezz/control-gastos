@@ -8,7 +8,7 @@ El contexto completo del proyecto (decisiones, modelo de datos y plan por etapas
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | Angular (standalone components, signals), Angular Material, Chart.js (ng2-charts) |
+| Frontend | Angular (standalone components, signals), PrimeNG 22 con tema Aura, Chart.js |
 | Backend | NestJS, Prisma, PostgreSQL |
 | Autenticación | JWT con el rol como claim, contraseñas con bcrypt |
 | Documentación API | Swagger (`@nestjs/swagger`) |
@@ -35,6 +35,7 @@ Requisitos: Node.js LTS y Docker.
 # 1. Variables de entorno
 cp .env.example .env                  # credenciales de Postgres para Docker Compose
 cp backend/.env.example backend/.env  # cambia JWT_SECRET y ADMIN_PASSWORD
+cp frontend/.env.example frontend/.env  # pon tu clave de PrimeNG en PRIMENG_LICENSE
 
 # 2. Dependencias
 npm --prefix backend install
@@ -62,6 +63,15 @@ El usuario administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `backen
 | `npm run dev:backend` | Backend en modo watch |
 | `npm run dev:frontend` | Frontend con `ng serve` |
 | `npm run test:backend` | Pruebas unitarias del backend |
+
+## Licencia de PrimeNG
+
+PrimeNG 22 requiere una clave de licencia. Este proyecto usa la licencia **Community** (gratuita para personas, estudiantes y equipos pequeños; se renueva cada año): https://primeui.dev/licenses/community
+
+- La clave va en `frontend/.env` como `PRIMENG_LICENSE=<datos>.<firma>` (las dos partes, separadas por un punto). Ese archivo está en `.gitignore`.
+- `npm start`, `npm run build` y `npm test` ejecutan antes `scripts/env.mjs`, que la incrusta en `src/app/core/env.generated.ts` (también fuera de git). Si existe la variable de entorno `PRIMENG_LICENSE`, tiene prioridad (útil en Docker o CI).
+- Sin clave, o si está incompleta, la app funciona pero PrimeNG muestra el aviso "Invalid PrimeUI License" y explica el motivo en la consola del navegador.
+- La clave termina en el JavaScript que descarga el navegador: no es un secreto.
 
 ## Variables de entorno del backend
 

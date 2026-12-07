@@ -9,8 +9,8 @@ Aplicación web full stack para el control de gastos personales. Permite registr
 | Capa | Tecnología |
 |---|---|
 | Frontend | Angular (standalone components, signals) + TypeScript |
-| UI | Angular Material |
-| Gráficas | Chart.js (ng2-charts) |
+| UI | PrimeNG 22 con tema Aura (primario índigo), modo claro y oscuro |
+| Gráficas | Chart.js mediante `p-chart` de PrimeNG |
 | Formularios | Reactive Forms |
 | Peticiones | `HttpClient` + interceptores |
 | Backend | **NestJS** (Node.js + TypeScript) |
@@ -203,7 +203,7 @@ npm run start:dev                 # http://localhost:3000
 - Despliegue en **EC2 de AWS** (no Vercel/Render/Railway).
 - Proyecto orientado a portafolio: sistema administrativo con roles, reportes y lógica de negocio.
 - Roles definitivos: **ADMIN / USUARIO**.
-- Librería de UI: **Angular Material**; gráficas con **Chart.js (ng2-charts)**.
+- Librería de UI: **PrimeNG 22 con tema Aura** (reemplazó a Angular Material para un look más actual); gráficas con **Chart.js** vía `p-chart`. PrimeNG 22 requiere clave de licencia: se usa la **Community** (gratuita, renovación anual), configurada en `frontend/.env` (`PRIMENG_LICENSE`), fuera de git.
 - Primera versión **sin gastos recurrentes** (quedan como extra; el modelo `Recurring` ya existe). Cuentas múltiples se mantienen mínimas (listar y crear), sin CRUD completo.
 - Despliegue: una sola instancia EC2 con **Docker Compose** (Postgres + backend + frontend servido por **Nginx**, que también hace proxy de `/api`). Base de datos en la misma instancia, no RDS. HTTPS con Let's Encrypt cuando haya dominio.
 - Flujo de ramas: `feat-…` → **`dev`** (integración) → **`test`** (pruebas) → **`prod`** (despliegue continuo). **`main` no se usa.**

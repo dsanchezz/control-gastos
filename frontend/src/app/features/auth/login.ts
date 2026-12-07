@@ -1,38 +1,42 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { PasswordModule } from 'primeng/password';
 import { AuthService } from '../../core/auth.service';
+import { AuthHero } from './auth-hero';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
+  imports: [ReactiveFormsModule, RouterLink, InputTextModule, PasswordModule, ButtonModule, MessageModule, AuthHero],
   styleUrl: './auth-card.scss',
   template: `
-    <div class="wrap">
-      <mat-card>
-        <h1>Control de Gastos</h1>
-        <p class="sub">Inicia sesión para continuar</p>
+    <app-auth-hero />
+    <div class="panel">
+      <div class="box">
+        <h1>Bienvenido de nuevo</h1>
+        <p class="sub">Inicia sesión para ver tu balance.</p>
         <form [formGroup]="form" (ngSubmit)="submit()">
-          <mat-form-field>
-            <mat-label>Email</mat-label>
-            <input matInput type="email" formControlName="email" autocomplete="username" />
-            @if (form.controls.email.touched && form.controls.email.invalid) { <mat-error>Email no válido</mat-error> }
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Contraseña</mat-label>
-            <input matInput type="password" formControlName="password" autocomplete="current-password" />
-            @if (form.controls.password.touched && form.controls.password.invalid) { <mat-error>Requerida</mat-error> }
-          </mat-form-field>
-          @if (error()) { <p class="error">{{ error() }}</p> }
-          <button mat-flat-button type="submit" [disabled]="loading()">Entrar</button>
+          <div class="field">
+            <label for="email">Email</label>
+            <input pInputText id="email" type="email" formControlName="email" autocomplete="username" [fluid]="true"
+              [invalid]="form.controls.email.touched && form.controls.email.invalid" />
+            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Email no válido</small> }
+          </div>
+          <div class="field">
+            <label for="password">Contraseña</label>
+            <p-password inputId="password" formControlName="password" [feedback]="false" [toggleMask]="true"
+              autocomplete="current-password" [fluid]="true" />
+            @if (form.controls.password.touched && form.controls.password.invalid) { <small class="error">Requerida</small> }
+          </div>
+          @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle">{{ error() }}</p-message> }
+          <p-button type="submit" label="Entrar" icon="pi pi-arrow-right" iconPos="right" [loading]="loading()" [fluid]="true" />
         </form>
         <p class="alt">¿No tienes cuenta? <a routerLink="/registro">Regístrate</a></p>
-      </mat-card>
+      </div>
     </div>
   `,
 })

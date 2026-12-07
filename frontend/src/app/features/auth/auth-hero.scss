@@ -1,0 +1,15 @@
+:host {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 48px; color: #fff;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.14), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(255, 255, 255, 0.1), transparent 45%),
+    linear-gradient(140deg, var(--p-primary-600), var(--p-primary-900));
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+.brand i { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, 0.18); }
+h2 { font-size: 2.2rem; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 12px; max-width: 420px; }
+p { margin: 0; opacity: 0.8; max-width: 380px; line-height: 1.5; }
+ul { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+li { display: flex; align-items: center; gap: 10px; opacity: 0.9; }
+

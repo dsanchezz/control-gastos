@@ -1,11 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { apiError, Category, TxType } from '../../core/models';
@@ -13,75 +12,83 @@ import { CategoryDialog } from './category-dialog';
 
 @Component({
   selector: 'app-categories',
-  imports: [MatTableModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressBarModule, MatTooltipModule],
+  imports: [ButtonModule, TagModule, TooltipModule, MessageModule, SkeletonModule, CategoryDialog],
   styles: `
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    table { width: 100%; }
-    .chip { display: inline-flex; align-items: center; gap: 8px; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; }
-    .scope { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
-    .num { text-align: right; white-space: nowrap; }
-    .empty { text-align: center; padding: 24px; color: var(--mat-sys-on-surface-variant); }
-    .error { color: var(--mat-sys-error); }
-    .lock { font-size: 18px; width: 18px; height: 18px; margin-right: 12px; vertical-align: middle; color: var(--mat-sys-on-surface-variant); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+    .count { color: var(--app-muted); font-weight: 500; margin-left: 6px; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--app-border); }
+    li:first-child { border-top: none; }
+    .swatch { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+    .swatch i { color: #fff; font-size: 0.85rem; }
+    .name { flex: 1; font-weight: 500; }
+    .lock { color: var(--app-muted); padding: 0 12px; }
   `,
   template: `
     <div class="page">
       <div class="page-header">
-        <h1>Categorías</h1>
-        <button mat-flat-button (click)="openDialog()"><mat-icon>add</mat-icon> Nueva</button>
+        <div>
+          <h1>Categorías</h1>
+          <p>Las globales las comparte toda la app{{ auth.isAdmin() ? '; como administrador puedes editarlas.' : ' y solo un administrador puede modificarlas.' }}</p>
+        </div>
+        <p-button label="Nueva categoría" icon="pi pi-plus" (onClick)="open()" />
       </div>
 
-      @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle" styleClass="mb-3">{{ error() }}</p-message> }
 
       <div class="grid">
         @for (g of grupos(); track g.tipo) {
-          <mat-card>
-            <mat-card-header><mat-card-title>{{ g.titulo }}</mat-card-title></mat-card-header>
-            <mat-card-content>
-              <table mat-table [dataSource]="g.items">
-                <ng-container matColumnDef="nombre">
-                  <th mat-header-cell *matHeaderCellDef>Nombre</th>
-                  <td mat-cell *matCellDef="let c">
-                    <span class="chip"><span class="dot" [style.background]="c.color"></span>{{ c.nombre }}</span>
-                  </td>
-                </ng-container>
-                <ng-container matColumnDef="alcance">
-                  <th mat-header-cell *matHeaderCellDef>Alcance</th>
-                  <td mat-cell *matCellDef="let c" class="scope">{{ c.userId ? 'Propia' : 'Global' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="acciones">
-                  <th mat-header-cell *matHeaderCellDef></th>
-                  <td mat-cell *matCellDef="let c" class="num">
+          <section class="surface surface-pad">
+            <div class="surface-head">
+              <h2>{{ g.titulo }} <span class="count">{{ g.items.length }}</span></h2>
+              <p-button icon="pi pi-plus" [text]="true" [rounded]="true" severity="secondary" (onClick)="open(undefined, g.tipo)"
+                [ariaLabel]="'Nueva categoría de ' + g.titulo.toLowerCase()" [pTooltip]="'Nueva de ' + g.titulo.toLowerCase()" />
+            </div>
+            @if (loading()) {
+              @for (_ of [1, 2, 3]; track $index) { <p-skeleton height="2.5rem" styleClass="mb-3" /> }
+            } @else if (g.items.length) {
+              <ul>
+                @for (c of g.items; track c.id) {
+                  <li>
+                    <span class="swatch" [style.background]="c.color"><i [class]="'pi ' + (g.tipo === 'GASTO' ? 'pi-arrow-up-right' : 'pi-arrow-down-left')"></i></span>
+                    <span class="name">{{ c.nombre }}</span>
+                    @if (!c.userId) { <p-tag value="Global" severity="secondary" [rounded]="true" /> }
                     @if (editable(c)) {
-                      <button mat-icon-button (click)="openDialog(c)" [attr.aria-label]="'Editar ' + c.nombre"><mat-icon>edit</mat-icon></button>
-                      <button mat-icon-button (click)="remove(c)" [attr.aria-label]="'Eliminar ' + c.nombre"><mat-icon>delete</mat-icon></button>
+                      <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="open(c)"
+                        [ariaLabel]="'Editar ' + c.nombre" pTooltip="Editar" />
+                      <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="remove(c)"
+                        [ariaLabel]="'Eliminar ' + c.nombre" pTooltip="Eliminar" />
                     } @else {
-                      <mat-icon class="lock" matTooltip="Categoría global: solo un administrador puede modificarla">lock</mat-icon>
+                      <i class="pi pi-lock lock" pTooltip="Solo un administrador puede modificarla" tooltipPosition="left"></i>
                     }
-                  </td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="columns"></tr>
-                <tr mat-row *matRowDef="let row; columns: columns"></tr>
-              </table>
-              @if (!g.items.length && !loading()) { <p class="empty">Sin categorías de {{ g.titulo.toLowerCase() }}.</p> }
-            </mat-card-content>
-          </mat-card>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="empty"><i class="pi pi-tags"></i>Sin categorías de {{ g.titulo.toLowerCase() }}.</div>
+            }
+          </section>
         }
       </div>
     </div>
+
+    <app-category-dialog [(visible)]="dialogVisible" [category]="editing()" [tipoInicial]="tipoNuevo()" [isAdmin]="auth.isAdmin()"
+      (saved)="onSaved()" />
   `,
 })
 export class Categories {
   private api = inject(ApiService);
-  private auth = inject(AuthService);
-  private dialog = inject(MatDialog);
+  auth = inject(AuthService);
+  private confirm = inject(ConfirmationService);
+  private toast = inject(MessageService);
 
-  columns = ['nombre', 'alcance', 'acciones'];
   categories = signal<Category[]>([]);
   loading = signal(false);
   error = signal('');
+
+  dialogVisible = false;
+  editing = signal<Category | null>(null);
+  tipoNuevo = signal<TxType>('GASTO');
 
   grupos = computed(() =>
     (['GASTO', 'INGRESO'] as TxType[]).map((tipo) => ({
@@ -106,20 +113,32 @@ export class Categories {
     return c.userId ? c.userId === this.auth.user()?.id : this.auth.isAdmin();
   }
 
-  openDialog(category?: Category) {
-    this.dialog
-      .open(CategoryDialog, { data: { category, isAdmin: this.auth.isAdmin() } })
-      .afterClosed()
-      .subscribe((saved) => saved && this.load());
+  open(c?: Category, tipo: TxType = 'GASTO') {
+    this.editing.set(c ?? null);
+    this.tipoNuevo.set(tipo);
+    this.dialogVisible = true;
+  }
+
+  onSaved() {
+    this.toast.add({ severity: 'success', summary: this.editing() ? 'Categoría actualizada' : 'Categoría creada', life: 2500 });
+    this.load();
   }
 
   remove(c: Category) {
     const aviso = c.userId ? '' : ' Es global: desaparecerá para todos los usuarios.';
-    if (!confirm(`¿Eliminar la categoría "${c.nombre}"?${aviso}`)) return;
-    this.error.set('');
-    this.api.deleteCategory(c.id).subscribe({
-      next: () => this.load(),
-      error: (e) => this.error.set(apiError(e, 'No se pudo eliminar la categoría')),
+    this.confirm.confirm({
+      header: 'Eliminar categoría',
+      message: `¿Eliminar la categoría "${c.nombre}"?${aviso}`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Eliminar',
+      rejectLabel: 'Cancelar',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', text: true },
+      accept: () =>
+        this.api.deleteCategory(c.id).subscribe({
+          next: () => { this.toast.add({ severity: 'success', summary: 'Categoría eliminada', life: 2500 }); this.load(); },
+          error: (e) => this.toast.add({ severity: 'error', summary: apiError(e, 'No se pudo eliminar la categoría'), life: 4000 }),
+        }),
     });
   }
 }
