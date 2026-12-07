@@ -41,17 +41,30 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
   styles: `
     .acciones-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     @media (max-width: 900px) { .acciones-header p-button { display: none; } } /* en compacto lo cubre el botón flotante */
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .stat { display: flex; gap: 14px; align-items: flex-start; }
-    .stat .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; flex: none; }
-    .stat .label { color: var(--app-muted); font-size: 0.85rem; font-weight: 500; }
-    .stat .value { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .icon.ing { background: color-mix(in srgb, var(--serie-ingresos) 16%, transparent); color: var(--serie-ingresos); }
-    .icon.gas { background: color-mix(in srgb, var(--serie-gastos) 14%, transparent); color: var(--serie-gastos); }
-    .icon.bal { background: var(--p-primary-100); color: var(--p-primary-700); }
-    .icon.mov { background: var(--p-surface-100); color: var(--p-surface-600); }
-    :host-context(.app-dark) .icon.bal { background: color-mix(in srgb, var(--p-primary-400) 18%, transparent); color: var(--p-primary-300); }
-    :host-context(.app-dark) .icon.mov { background: var(--p-surface-800); color: var(--p-surface-300); }
+    /* Resumen del mes: una frase protagonista ("¿me alcanza?") y las cifras de apoyo a un lado. */
+    .resumen { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 28px; padding: 24px 28px; margin-bottom: 16px; }
+    .frase { margin: 0; font-size: 1.3rem; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
+    .frase strong { display: block; font-size: 2.4rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
+    .frase strong.negativo { color: var(--app-gasto); }
+    .detalle { margin: 6px 0 0; color: var(--app-muted); font-size: 0.92rem; }
+    .medidor { margin-top: 18px; }
+    .medidor .barra { height: 10px; border-radius: 99px; background: var(--serie-track); overflow: hidden; }
+    .medidor .lleno { height: 100%; border-radius: 99px; background: var(--serie-gastos); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .medidor .lleno.excede { background: var(--app-gasto); }
+    .medidor small { display: block; margin-top: 8px; color: var(--app-muted); font-size: 0.82rem; }
+    dl.cifras { margin: 0; display: grid; align-content: center; gap: 2px; padding-left: 28px; border-left: 1px solid var(--app-border); }
+    dl.cifras div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--app-border); }
+    dl.cifras div:last-child { border-bottom: none; }
+    dl.cifras dt { display: flex; align-items: center; gap: 8px; color: var(--app-muted); font-size: 0.9rem; }
+    dl.cifras dt i { font-size: 0.8rem; }
+    dl.cifras dd { margin: 0; font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) {
+      .resumen { grid-template-columns: 1fr; gap: 16px; padding: 20px; }
+      .frase { font-size: 1.1rem; }
+      .frase strong { font-size: 2rem; }
+      dl.cifras { padding-left: 0; border-left: none; border-top: 1px solid var(--app-border); padding-top: 6px; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+      dl.cifras div { flex-direction: column; align-items: flex-start; gap: 2px; border-bottom: none; padding: 6px 0; }
+    }
 
     .alerts { margin-bottom: 16px; border-left: 4px solid #fbb315; }
     .alerts.has-excedido { border-left-color: #dc3c3d; }
@@ -102,21 +115,51 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 
       @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle" styleClass="mb-3">{{ error() }}</p-message> }
 
-      <div class="stats">
-        @for (s of stats(); track s.label) {
-          <div class="surface surface-pad stat">
-            <span class="icon" [class]="s.cls"><i [class]="'pi ' + s.icon"></i></span>
-            <div>
-              <div class="label">{{ s.label }}</div>
-              @if (resumen()) {
-                <div class="value" [class.gasto]="s.tone === 'negativo'">
-                  {{ s.count ? s.value : (s.value | currency) }}
+      <section class="surface resumen" aria-labelledby="resumen-titulo">
+        @if (resumen(); as r) {
+          <div>
+            <h2 id="resumen-titulo" class="frase">
+              @switch (frase().tipo) {
+                @case ('quedan') {
+                  Te quedan <strong>{{ r.balance | currency }}</strong>
+                  {{ frase().dias === 1 ? 'para hoy, el último día de ' + mesCorto() + '.' : 'para los ' + frase().dias + ' días que faltan de ' + mesCorto() + '.' }}
+                }
+                @case ('ahorraste') { En {{ mesCorto() }} ahorraste <strong>{{ r.balance | currency }}</strong> }
+                @case ('sobregiro') {
+                  {{ frase().actual ? 'Este mes llevas' : 'En ' + mesCorto() + ' gastaste' }}
+                  <strong class="negativo">{{ -r.balance | currency }}</strong> más de lo que {{ frase().actual ? 'has ingresado.' : 'ingresaste.' }}
+                }
+                @case ('sinIngresos') {
+                  {{ frase().actual ? 'Llevas' : 'En ' + mesCorto() + ' gastaste' }} <strong>{{ r.gastos | currency }}</strong>
+                  y aún no hay ingresos registrados.
+                }
+                @case ('vacio') { Aún no hay movimientos en {{ mesCorto() }}. }
+              }
+            </h2>
+            @if (frase().tipo === 'quedan' && frase().dias > 1) {
+              <p class="detalle">Alrededor de {{ frase().porDia | currency }} al día.</p>
+            }
+            @if (+r.ingresos > 0) {
+              <div class="medidor">
+                <div class="barra" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="usoIngreso()"
+                  [attr.aria-valuetext]="usoIngreso() + '% del ingreso gastado'">
+                  <div class="lleno" [class.excede]="usoIngreso() > 100" [style.width.%]="min100(usoIngreso())"></div>
                 </div>
-              } @else { <p-skeleton width="8rem" height="1.8rem" styleClass="mt-1" /> }
-            </div>
+                <small>Has gastado el {{ usoIngreso() }}% de lo que {{ frase().actual ? 'has ingresado' : 'ingresaste' }} este mes.</small>
+              </div>
+            }
           </div>
+          <dl class="cifras">
+            <div><dt><i class="pi pi-arrow-down-left ingreso" aria-hidden="true"></i>Ingresos</dt><dd>{{ r.ingresos | currency }}</dd></div>
+            <div><dt><i class="pi pi-arrow-up-right gasto" aria-hidden="true"></i>Gastos</dt><dd>{{ r.gastos | currency }}</dd></div>
+            <div><dt><i class="pi pi-wallet" aria-hidden="true"></i>Ahorro del mes</dt><dd [class.gasto]="+r.balance < 0">{{ r.balance | currency }}</dd></div>
+            <div><dt><i class="pi pi-list" aria-hidden="true"></i>Movimientos</dt><dd>{{ r.movimientos }}</dd></div>
+          </dl>
+        } @else {
+          <div><p-skeleton width="70%" height="1.4rem" /><p-skeleton width="50%" height="2.6rem" styleClass="mt-1" /><p-skeleton height="10px" styleClass="mt-1" /></div>
+          <div><p-skeleton height="9rem" /></div>
         }
-      </div>
+      </section>
 
       @if (alertas().length) {
         <section class="surface surface-pad alerts" [class.has-excedido]="hayExcedidos()" aria-labelledby="alertas-titulo">
@@ -224,15 +267,28 @@ export class Dashboard {
 
   nombreMes = computed(() => `${MESES[this.mesSel().getMonth()].toLowerCase()} ${this.mesSel().getFullYear()}`);
 
-  stats = computed(() => {
+  mesCorto = computed(() => MESES[this.mesSel().getMonth()].toLowerCase());
+
+  /** Qué frase contesta "¿me alcanza?" según el mes elegido y sus cifras. */
+  frase = computed(() => {
     const r = this.resumen();
-    return [
-      { label: 'Ingresos', icon: 'pi-arrow-down-left', cls: 'icon ing', tone: '', value: r?.ingresos ?? '0', count: false },
-      { label: 'Gastos', icon: 'pi-arrow-up-right', cls: 'icon gas', tone: '', value: r?.gastos ?? '0', count: false },
-      // El rojo se reserva para el balance negativo (estado), no para identificar series.
-      { label: 'Balance', icon: 'pi-wallet', cls: 'icon bal', tone: r && +r.balance < 0 ? 'negativo' : '', value: r?.balance ?? '0', count: false },
-      { label: 'Movimientos', icon: 'pi-list', cls: 'icon mov', tone: '', value: String(r?.movimientos ?? 0), count: true },
-    ];
+    const sel = this.mesSel();
+    const actual = sel.getFullYear() === this.hoy.getFullYear() && sel.getMonth() === this.hoy.getMonth();
+    const diasMes = new Date(sel.getFullYear(), sel.getMonth() + 1, 0).getDate();
+    const dias = actual ? diasMes - this.hoy.getDate() + 1 : 0; // incluye hoy
+    const balance = Number(r?.balance ?? 0);
+    const base = { actual, dias, porDia: dias > 0 ? Math.max(balance, 0) / dias : 0 };
+    if (!r || (!r.movimientos && !Number(r.ingresos))) return { ...base, tipo: 'vacio' as const };
+    if (!Number(r.ingresos)) return { ...base, tipo: 'sinIngresos' as const };
+    if (balance < 0) return { ...base, tipo: 'sobregiro' as const };
+    return { ...base, tipo: actual ? ('quedan' as const) : ('ahorraste' as const) };
+  });
+
+  /** Porcentaje del ingreso del mes que ya se gastó. */
+  usoIngreso = computed(() => {
+    const r = this.resumen();
+    const ing = Number(r?.ingresos ?? 0);
+    return ing > 0 ? Math.round((Number(r!.gastos) / ing) * 100) : 0;
   });
 
   colors = computed(() => (this.theme.dark() ? SERIES.dark : SERIES.light));
