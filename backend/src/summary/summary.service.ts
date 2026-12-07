@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, TxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
-import type { ByCategoryQueryDto, SummaryQueryDto } from './dto/summary.dto.js';
-import { monthRange } from './month-range.js';
+import type { ByCategoryQueryDto, SummaryQueryDto, TrendQueryDto } from './dto/summary.dto.js';
+import { monthRange, shiftMonth } from './month-range.js';
 
 const ZERO = new Prisma.Decimal(0);
 
@@ -44,6 +44,39 @@ export class SummaryService {
       balance: ingresos.minus(gastos).toFixed(2),
       movimientos: (pick('INGRESO')?._count ?? 0) + (pick('GASTO')?._count ?? 0),
     };
+  }
+
+  /** Ingresos, gastos y balance por mes, incluidos los meses sin movimientos. */
+  async trend(user: AuthUser, q: TrendQueryDto) {
+    const fin = monthRange(q.mes, q.anio);
+    const inicio = monthRange(...shiftMonth(fin.mes, fin.anio, -(q.meses - 1)));
+    // Prisma no agrupa por mes con groupBy: consulta parametrizada con date_trunc.
+    const rows = await this.prisma.$queryRaw<{ mes: Date; tipo: TxType; total: Prisma.Decimal }[]>`
+      SELECT date_trunc('month', "fecha") AS mes, "tipo", SUM("monto") AS total
+      FROM "transactions"
+      WHERE "userId" = ${user.userId} AND "fecha" >= ${inicio.desde} AND "fecha" < ${fin.hasta}
+      GROUP BY 1, 2`;
+
+    const total = (mes: number, anio: number, tipo: TxType) =>
+      new Prisma.Decimal(
+        rows.find(
+          (r) => r.tipo === tipo && r.mes.getUTCMonth() + 1 === mes && r.mes.getUTCFullYear() === anio,
+        )?.total ?? 0,
+      );
+
+    const items = Array.from({ length: q.meses }, (_, i) => {
+      const [mes, anio] = shiftMonth(inicio.mes, inicio.anio, i);
+      const ingresos = total(mes, anio, 'INGRESO');
+      const gastos = total(mes, anio, 'GASTO');
+      return {
+        mes,
+        anio,
+        ingresos: ingresos.toFixed(2),
+        gastos: gastos.toFixed(2),
+        balance: ingresos.minus(gastos).toFixed(2),
+      };
+    });
+    return { meses: q.meses, items };
   }
 
   async byCategoryScoped(scope: Prisma.TransactionWhereInput, q: ByCategoryQueryDto) {

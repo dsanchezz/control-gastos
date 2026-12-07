@@ -83,9 +83,9 @@ Todas las rutas llevan el prefijo `/api` y requieren `Authorization: Bearer <tok
 | Autenticación | `POST /auth/register`, `POST /auth/login` |
 | Usuario actual | `GET /users/me` |
 | Cuentas | `GET /accounts`, `POST /accounts` |
-| Categorías | `GET`, `POST /categories`, `PUT`, `DELETE /categories/:id` |
+| Categorías | `GET`, `POST /categories` (`global: true` solo ADMIN), `PUT`, `DELETE /categories/:id` |
 | Movimientos | `GET /transactions?desde=&hasta=&categoria=&tipo=&page=&limit=`, `POST /transactions`, `PUT`, `DELETE /transactions/:id` |
-| Resumen | `GET /summary?mes=&anio=`, `GET /summary/by-category?mes=&anio=&tipo=` |
+| Resumen | `GET /summary?mes=&anio=`, `GET /summary/by-category?mes=&anio=&tipo=`, `GET /summary/trend?meses=&mes=&anio=` |
 | Presupuestos | `GET /budgets?mes=&anio=`, `POST /budgets` (crea o actualiza el del mes), `PUT`, `DELETE /budgets/:id` |
 | Administración (ADMIN) | `GET /admin/users`, `PUT /admin/users/:id/role`, `PATCH /admin/users/:id/status`, `GET /admin/transactions`, `GET /admin/summary` |
 
@@ -93,6 +93,9 @@ Reglas de seguridad principales:
 - Para el rol `USUARIO`, los datos siempre se filtran por el `userId` del token, nunca por un id recibido en la petición.
 - El rol y el estado del usuario se revisan en la base de datos en cada petición, así que desactivar a alguien o cambiarle el rol tiene efecto inmediato.
 - Un ADMIN no puede quitarse su propio rol ni desactivarse.
+- Las categorías globales las ven todos los usuarios, pero solo un ADMIN puede crearlas, editarlas o borrarlas. Una categoría con movimientos o presupuestos no se puede borrar.
+
+La tendencia (`/summary/trend`) devuelve ingresos, gastos y balance de los últimos `meses` meses (6 por defecto, máximo 24) que terminan en `mes`/`anio` (por defecto, el mes actual), incluidos los meses sin movimientos.
 
 Los presupuestos marcan su estado según lo gastado en el mes: `ok` por debajo del 80 % del límite, `alerta` desde el 80 % hasta el 100 %, y `excedido` por encima del límite.
 
