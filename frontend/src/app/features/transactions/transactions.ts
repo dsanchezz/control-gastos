@@ -15,6 +15,8 @@ import { ApiService } from '../../core/api.service';
 import { Account, apiError, Category, Transaction, TxType } from '../../core/models';
 import { toIsoDate } from '../../core/theme';
 import { ViewportService } from '../../core/viewport';
+import { RegistroRapido } from '../../core/registro-rapido';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TransactionDialog } from './transaction-dialog';
 
 @Component({
@@ -56,7 +58,8 @@ import { TransactionDialog } from './transaction-dialog';
           <h1>Movimientos</h1>
           <p>{{ total() }} movimiento{{ total() === 1 ? '' : 's' }} con los filtros actuales</p>
         </div>
-        <p-button label="Nuevo movimiento" icon="pi pi-plus" (onClick)="open()" />
+        <p-button label="Registrar movimiento" icon="pi pi-plus" (onClick)="registro.abrir()" pTooltip="Atajo: N"
+          tooltipPosition="left" />
       </div>
 
       @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle" styleClass="mb-3">{{ error() }}</p-message> }
@@ -149,6 +152,7 @@ export class Transactions {
   private toast = inject(MessageService);
   private locale = inject(LOCALE_ID);
   viewport = inject(ViewportService);
+  registro = inject(RegistroRapido);
 
   tipos = [{ label: 'Todos', value: '' }, { label: 'Ingresos', value: 'INGRESO' }, { label: 'Gastos', value: 'GASTO' }];
   rango: Date[] | null = null;
@@ -183,6 +187,7 @@ export class Transactions {
     this.api.accounts().subscribe((a) => this.accounts.set(a));
     // En el teléfono no hay p-table que dispare la carga perezosa: se carga al entrar en ese modo.
     effect(() => { if (this.viewport.movil()) untracked(() => this.load()); });
+    this.registro.registrado$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
   }
 
   onPage(e: PaginatorState) {
@@ -225,10 +230,11 @@ export class Transactions {
 
   limpiar() { this.rango = null; this.tipo = ''; this.categoria = null; this.reload(); }
 
-  open(t?: Transaction) { this.editing.set(t ?? null); this.dialogVisible = true; }
+  /** Edición (el alta va por el registro rápido del shell). */
+  open(t: Transaction) { this.editing.set(t); this.dialogVisible = true; }
 
   onSaved() {
-    this.toast.add({ severity: 'success', summary: this.editing() ? 'Movimiento actualizado' : 'Movimiento registrado', life: 2500 });
+    this.toast.add({ severity: 'success', summary: 'Movimiento actualizado', life: 2500 });
     this.load();
   }
 

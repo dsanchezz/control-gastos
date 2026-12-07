@@ -16,6 +16,9 @@ import { ApiService } from '../../core/api.service';
 import { ESTADOS } from '../../core/budget-status';
 import { Budget, CategorySummary, MonthlySummary, Trend } from '../../core/models';
 import { ThemeService } from '../../core/theme';
+import { RegistroRapido } from '../../core/registro-rapido';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TooltipModule } from 'primeng/tooltip';
 
 /** Meses que muestra la gráfica de tendencia. */
 const MESES_TENDENCIA = 6;
@@ -34,8 +37,10 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CurrencyPipe, FormsModule, ChartModule, DatePickerModule, SkeletonModule, SelectButtonModule, ButtonModule, MessageModule, RouterLink, TagModule, ProgressBarModule],
+  imports: [CurrencyPipe, FormsModule, ChartModule, DatePickerModule, SkeletonModule, SelectButtonModule, ButtonModule, MessageModule, RouterLink, TagModule, ProgressBarModule, TooltipModule],
   styles: `
+    .acciones-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    @media (max-width: 900px) { .acciones-header p-button { display: none; } } /* en compacto lo cubre el botón flotante */
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
     .stat { display: flex; gap: 14px; align-items: flex-start; }
     .stat .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; flex: none; }
@@ -87,8 +92,12 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
           <h1>Dashboard</h1>
           <p>Resumen de {{ nombreMes() }}</p>
         </div>
-        <p-datepicker [(ngModel)]="periodo" (ngModelChange)="load()" view="month" dateFormat="MM yy" [readonlyInput]="true"
-          [showIcon]="true" iconDisplay="input" [maxDate]="hoy" inputId="periodo" ariaLabel="Mes" />
+        <div class="acciones-header">
+          <p-datepicker [(ngModel)]="periodo" (ngModelChange)="load()" view="month" dateFormat="MM yy" [readonlyInput]="true"
+            [showIcon]="true" iconDisplay="input" [maxDate]="hoy" inputId="periodo" ariaLabel="Mes" />
+          <p-button label="Registrar movimiento" icon="pi pi-plus" (onClick)="registro.abrir()" pTooltip="Atajo: N"
+            tooltipPosition="bottom" />
+        </div>
       </div>
 
       @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle" styleClass="mb-3">{{ error() }}</p-message> }
@@ -193,6 +202,7 @@ export class Dashboard {
   private api = inject(ApiService);
   private locale = inject(LOCALE_ID);
   private theme = inject(ThemeService);
+  registro = inject(RegistroRapido);
 
   meses = MESES;
   mesesTendencia = MESES_TENDENCIA;
@@ -287,7 +297,10 @@ export class Dashboard {
     };
   });
 
-  constructor() { this.load(); }
+  constructor() {
+    this.load();
+    this.registro.registrado$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
+  }
 
   load() {
     const mes = this.periodo.getMonth() + 1;
