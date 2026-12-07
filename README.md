@@ -135,5 +135,6 @@ feat-… ──PR──▶ dev ──▶ test ──▶ prod
 | Frontend: login, registro, dashboard y movimientos | ✅ |
 | Administración (backend) | ✅ |
 | Presupuestos (backend) | ✅ |
-| Categorías, presupuestos y administración en el frontend | En curso |
+| Categorías y presupuestos en el frontend, con alertas en el dashboard | ✅ |
+| Administración en el frontend | Pendiente |
 | Docker Compose completo y despliegue en EC2 | Pendiente |
