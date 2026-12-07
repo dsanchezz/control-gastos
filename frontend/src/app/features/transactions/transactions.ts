@@ -34,6 +34,7 @@ import { TransactionDialog } from './transaction-dialog';
     .nota { color: var(--app-muted); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .monto { font-weight: 600; }
     .acciones { width: 96px; text-align: right; white-space: nowrap; }
+    @media (max-width: 900px) { .registrar { display: none; } } /* en compacto lo cubre el botón flotante */
 
     /* Teléfono: lista agrupada por día; tocar una fila la edita. */
     .dia { margin: 0; padding: 14px 16px 6px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); }
@@ -58,7 +59,7 @@ import { TransactionDialog } from './transaction-dialog';
           <h1>Movimientos</h1>
           <p>{{ total() }} movimiento{{ total() === 1 ? '' : 's' }} con los filtros actuales</p>
         </div>
-        <p-button label="Registrar movimiento" icon="pi pi-plus" (onClick)="registro.abrir()" pTooltip="Atajo: N"
+        <p-button class="registrar" label="Registrar movimiento" icon="pi pi-plus" (onClick)="registro.abrir()" pTooltip="Atajo: N"
           tooltipPosition="left" />
       </div>
 

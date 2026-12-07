@@ -24,6 +24,7 @@ import { BudgetDialog } from './budget-dialog';
   styles: `
     .head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 640px) { .totals { grid-template-columns: 1fr 1fr; gap: 10px; } .totals .surface-pad { padding: 14px 16px; } }
     .totals .label { color: var(--app-muted); font-size: 0.85rem; font-weight: 500; }
     .totals .value { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }

@@ -94,7 +94,6 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
       height: 100%; border-radius: 99px; background: var(--serie-gastos); min-width: 4px;
       transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    ol.ranking li:hover .fill { filter: brightness(1.08); }
     .trend { position: relative; height: 300px; }
     table.datos { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     table.datos th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); font-weight: 600; }
