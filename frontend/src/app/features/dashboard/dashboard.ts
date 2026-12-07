@@ -23,18 +23,18 @@ import { TooltipModule } from 'primeng/tooltip';
 /** Meses que muestra la gráfica de tendencia. */
 const MESES_TENDENCIA = 6;
 /**
- * Dinero en verde (ingresos) y rojo (gastos); el rosa queda para la marca y las acciones.
- * Pares validados con validate_palette.js en cada modo:
- * - Claro: separación con daltonismo ΔE 20.4, visión normal 39.9. Ingresos queda bajo 3:1
- *   contra la tarjeta (2.28), así que sus valores se leen en el tooltip y en la vista Tabla.
- * - Oscuro: ΔE 6.7 con daltonismo (banda 6–8, legal solo con codificación secundaria): el ingreso
- *   es un contenedor con borde y el gasto una barra sólida más angosta, con leyenda y vista Tabla.
- * Gastos es la serie protagonista: la de más contraste contra la tarjeta.
- * Los textos usan --app-ingreso / --app-gasto (pasos más oscuros, para 4.5:1), no estos colores.
+ * Ingresos y gastos en la misma familia rosa de la marca, separados por luminosidad y por forma:
+ * el ingreso es un contenedor ancho (relleno tenue con borde) y el gasto una barra sólida más angosta.
+ * Gastos es la serie protagonista, la de más contraste contra la tarjeta en cada modo.
+ * Pares validados con validate_palette.js:
+ * - Claro (#f472b6 / #9d174d): todo PASS; daltonismo ΔE 26.5, visión normal 27.0.
+ * - Oscuro (#a8215f / #ec66a6): todo PASS; daltonismo ΔE 20.1, visión normal 20.3.
+ * La serie suave queda bajo 3:1 contra la tarjeta: sus valores se leen en el tooltip, la leyenda y la vista Tabla.
+ * Los textos usan --app-ingreso / --app-gasto (con 4.5:1), no estos colores.
  */
 const SERIES = {
-  light: { ingresos: '#22c55e', gastos: '#b91c1c', track: '#fee2e2', ingresosFondo: 'rgba(34,197,94,0.12)', grid: 'rgba(0,0,0,0.05)', tick: '#71717a', surface: '#ffffff' },
-  dark: { ingresos: '#16a34a', gastos: '#f26464', track: 'rgba(242,100,100,0.14)', ingresosFondo: 'rgba(22,163,74,0.18)', grid: 'rgba(255,255,255,0.06)', tick: '#a1a1aa', surface: '#18181b' },
+  light: { ingresos: '#f472b6', gastos: '#9d174d', track: '#fce7f3', ingresosFondo: 'rgba(244,114,182,0.14)', grid: 'rgba(0,0,0,0.05)', tick: '#71717a', surface: '#ffffff' },
+  dark: { ingresos: '#a8215f', gastos: '#ec66a6', track: 'rgba(236,102,166,0.14)', ingresosFondo: 'rgba(168,33,95,0.22)', grid: 'rgba(255,255,255,0.06)', tick: '#a1a1aa', surface: '#18181b' },
 };
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -48,7 +48,6 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     .resumen { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); gap: 28px; padding: 24px 28px; margin-bottom: 16px; }
     .frase { margin: 0; font-size: 1.3rem; line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; text-wrap: balance; }
     .frase strong { display: block; font-size: 2.4rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
-    .frase strong.negativo { color: var(--app-gasto); }
     .detalle { margin: 6px 0 0; color: var(--app-muted); font-size: 0.92rem; }
     .medidor { margin-top: 18px; }
     .medidor .barra { height: 10px; border-radius: 99px; background: var(--serie-track); overflow: hidden; }
@@ -153,7 +152,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
           <dl class="cifras">
             <div><dt><i class="pi pi-arrow-down-left ingreso" aria-hidden="true"></i>Ingresos</dt><dd>{{ r.ingresos | currency }}</dd></div>
             <div><dt><i class="pi pi-arrow-up-right gasto" aria-hidden="true"></i>Gastos</dt><dd>{{ r.gastos | currency }}</dd></div>
-            <div><dt><i class="pi pi-wallet" aria-hidden="true"></i>Ahorro del mes</dt><dd [class.gasto]="+r.balance < 0">{{ r.balance | currency }}</dd></div>
+            <div><dt><i class="pi pi-wallet" aria-hidden="true"></i>Ahorro del mes</dt><dd [class.negativo]="+r.balance < 0">{{ r.balance | currency }}</dd></div>
             <div><dt><i class="pi pi-list" aria-hidden="true"></i>Movimientos</dt><dd>{{ r.movimientos }}</dd></div>
           </dl>
         } @else {
@@ -230,7 +229,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
                       <td>{{ meses[i.mes - 1] }} {{ i.anio }}</td>
                       <td class="num">{{ i.ingresos | currency }}</td>
                       <td class="num">{{ i.gastos | currency }}</td>
-                      <td class="num" [class.gasto]="+i.balance < 0">{{ i.balance | currency }}</td>
+                      <td class="num" [class.negativo]="+i.balance < 0">{{ i.balance | currency }}</td>
                     </tr>
                   }
                 </tbody>

@@ -6,8 +6,12 @@
   --app-card: var(--p-surface-0);
   --app-border: var(--p-surface-200);
   --app-muted: var(--p-surface-500);
-  --app-ingreso: #15803d;
-  --app-gasto: #dc2626;
+  /* Dinero en la paleta de marca: el ingreso resalta en rosa y el gasto va en tinta;
+     el signo (+ / −) es la señal principal, el color solo acompaña. */
+  --app-ingreso: #be185d;
+  --app-gasto: #3f3f46;
+  --app-acento: #9d174d;
+  --app-error: #dc2626;
   --app-radius: 14px;
   color-scheme: light;
 }
@@ -16,8 +20,10 @@
   --app-card: var(--p-surface-900);
   --app-border: var(--p-surface-800);
   --app-muted: var(--p-surface-400);
-  --app-ingreso: #4ade80;
-  --app-gasto: #f87171;
+  --app-ingreso: #f9a8d4;
+  --app-gasto: #d4d4d8;
+  --app-acento: #f472b6;
+  --app-error: #f87171;
   color-scheme: dark;
 }
 
@@ -49,6 +55,7 @@ body {
 
 .ingreso { color: var(--app-ingreso); }
 .gasto { color: var(--app-gasto); }
+.negativo { color: var(--app-acento); font-weight: 600; }
 .muted { color: var(--app-muted); }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -59,7 +66,7 @@ body {
 .form-grid { display: flex; flex-direction: column; gap: 16px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.85rem; font-weight: 500; }
-.field small.error { color: var(--app-gasto); }
+.field small.error { color: var(--app-error); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
 /* Tablas: sin fondo propio, heredan la tarjeta */

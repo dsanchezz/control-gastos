@@ -69,11 +69,11 @@ import { BudgetDialog } from './budget-dialog';
           <div class="surface surface-pad"><div class="label">Gastado</div><div class="value">{{ totales().gastado | currency }}</div></div>
           <div class="surface surface-pad">
             <div class="label">Disponible</div>
-            <div class="value" [class.gasto]="totales().restante < 0">{{ totales().restante | currency }}</div>
+            <div class="value" [class.negativo]="totales().restante < 0">{{ totales().restante | currency }}</div>
           </div>
           <div class="surface surface-pad">
             <div class="label">Alertas</div>
-            <div class="value" [class.gasto]="data()!.alertas > 0">{{ data()!.alertas }}</div>
+            <div class="value" [class.negativo]="data()!.alertas > 0">{{ data()!.alertas }}</div>
           </div>
         </div>
 
