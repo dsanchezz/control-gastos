@@ -24,11 +24,20 @@ export class SummaryService {
   }
 
   // userId siempre del token.
-  async monthly(user: AuthUser, q: SummaryQueryDto) {
+  monthly(user: AuthUser, q: SummaryQueryDto) {
+    return this.monthlyScoped({ userId: user.userId }, q);
+  }
+
+  byCategory(user: AuthUser, q: ByCategoryQueryDto) {
+    return this.byCategoryScoped({ userId: user.userId }, q);
+  }
+
+  /** Resumen mensual sobre un alcance arbitrario (p. ej. todos los usuarios, para ADMIN). */
+  async monthlyScoped(scope: Prisma.TransactionWhereInput, q: SummaryQueryDto) {
     const { mes, anio, desde, hasta } = this.range(q);
     const rows = await this.prisma.transaction.groupBy({
       by: ['tipo'],
-      where: { userId: user.userId, fecha: { gte: desde, lt: hasta } },
+      where: { ...scope, fecha: { gte: desde, lt: hasta } },
       _sum: { monto: true },
       _count: true,
     });
@@ -45,11 +54,11 @@ export class SummaryService {
     };
   }
 
-  async byCategory(user: AuthUser, q: ByCategoryQueryDto) {
+  async byCategoryScoped(scope: Prisma.TransactionWhereInput, q: ByCategoryQueryDto) {
     const { mes, anio, desde, hasta } = this.range(q);
     const rows = await this.prisma.transaction.groupBy({
       by: ['categoryId'],
-      where: { userId: user.userId, tipo: q.tipo, fecha: { gte: desde, lt: hasta } },
+      where: { ...scope, tipo: q.tipo, fecha: { gte: desde, lt: hasta } },
       _sum: { monto: true },
       _count: true,
     });
