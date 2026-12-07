@@ -19,10 +19,16 @@ import { ThemeService } from '../../core/theme';
 
 /** Meses que muestra la gráfica de tendencia. */
 const MESES_TENDENCIA = 6;
-/** Series 1 y 2 de la paleta categórica validada (azul / naranja, seguras para daltonismo), por modo. */
+/**
+ * Paleta rosa de la marca, validada con validate_palette.js (banda de luminosidad,
+ * separación con daltonismo ΔE ≥ 15 y visión normal ≥ 15) en cada modo.
+ * Gastos es la serie protagonista: el rosa con más contraste contra la tarjeta.
+ * Ingresos queda como referencia, más suave; queda por debajo de 3:1 de contraste,
+ * así que sus valores siempre se leen en el tooltip y en la vista Tabla.
+ */
 const SERIES = {
-  light: { ingresos: '#257de0', gastos: '#f47230', grid: 'rgba(0,0,0,0.06)', tick: '#71717a', surface: '#ffffff' },
-  dark: { ingresos: '#338ced', gastos: '#e76624', grid: 'rgba(255,255,255,0.08)', tick: '#a1a1aa', surface: '#18181b' },
+  light: { ingresos: '#f472b6', gastos: '#be185d', track: '#fce7f3', ingresosFondo: 'rgba(244,114,182,0.14)', grid: 'rgba(0,0,0,0.05)', tick: '#71717a', surface: '#ffffff' },
+  dark: { ingresos: '#be185d', gastos: '#ee64a7', track: 'rgba(236,72,153,0.12)', ingresosFondo: 'rgba(190,24,93,0.2)', grid: 'rgba(255,255,255,0.06)', tick: '#a1a1aa', surface: '#18181b' },
 };
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -35,8 +41,8 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     .stat .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.1rem; flex: none; }
     .stat .label { color: var(--app-muted); font-size: 0.85rem; font-weight: 500; }
     .stat .value { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .icon.ing { background: color-mix(in srgb, var(--app-ingreso) 14%, transparent); color: var(--app-ingreso); }
-    .icon.gas { background: color-mix(in srgb, var(--app-gasto) 14%, transparent); color: var(--app-gasto); }
+    .icon.ing { background: color-mix(in srgb, var(--serie-ingresos) 16%, transparent); color: var(--serie-ingresos); }
+    .icon.gas { background: color-mix(in srgb, var(--serie-gastos) 14%, transparent); color: var(--serie-gastos); }
     .icon.bal { background: var(--p-primary-100); color: var(--p-primary-700); }
     .icon.mov { background: var(--p-surface-100); color: var(--p-surface-600); }
     :host-context(.app-dark) .icon.bal { background: color-mix(in srgb, var(--p-primary-400) 18%, transparent); color: var(--p-primary-300); }
@@ -45,7 +51,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     .alerts { margin-bottom: 16px; border-left: 4px solid #fbb315; }
     .alerts.has-excedido { border-left-color: #dc3c3d; }
     .alerts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
-    .alerts li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; }
+    .alerts li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
     .alerts li .bar { grid-column: 1 / -1; }
     .alerts li .name { font-weight: 600; }
     .alerts li .pct { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -54,22 +60,28 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     .alerts a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
     .charts { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 16px; }
     @media (max-width: 1000px) { .charts { grid-template-columns: 1fr; } }
-    .donut { position: relative; height: 220px; }
-    .donut .center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
-    .donut .center strong { display: block; font-size: 1.1rem; }
-    .donut .center span { font-size: 0.75rem; color: var(--app-muted); }
-    ul.legend { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 4px; }
-    ul.legend li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--app-border); }
-    ul.legend li:last-child { border-bottom: none; }
-    ul.legend .name { flex: 1; }
-    ul.legend .pct { color: var(--app-muted); width: 52px; text-align: right; }
+    .surface-head .sub { display: block; font-size: 0.8rem; color: var(--app-muted); font-weight: 500; margin-top: 2px; }
+    .total { text-align: right; }
+    .total strong { display: block; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .total span { font-size: 0.75rem; color: var(--app-muted); }
+    /* Gasto por categoría: barras horizontales ordenadas, un solo tono (categorías nominales). */
+    ol.ranking { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+    ol.ranking li { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 4px 12px; font-size: 0.9rem; }
+    ol.ranking .name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    ol.ranking .pct { color: var(--app-muted); font-size: 0.8rem; width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+    ol.ranking .track { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: var(--serie-track); overflow: hidden; }
+    ol.ranking .fill {
+      height: 100%; border-radius: 99px; background: var(--serie-gastos); min-width: 4px;
+      transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    ol.ranking li:hover .fill { filter: brightness(1.08); }
     .trend { position: relative; height: 300px; }
     table.datos { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     table.datos th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); font-weight: 600; }
     table.datos th, table.datos td { padding: 10px 8px; border-bottom: 1px solid var(--app-border); }
   `,
   template: `
-    <div class="page">
+    <div class="page" [style.--serie-ingresos]="colors().ingresos" [style.--serie-gastos]="colors().gastos" [style.--serie-track]="colors().track">
       <div class="page-header">
         <div>
           <h1>Dashboard</h1>
@@ -88,7 +100,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
             <div>
               <div class="label">{{ s.label }}</div>
               @if (resumen()) {
-                <div class="value" [class.ingreso]="s.tone === 'ing'" [class.gasto]="s.tone === 'gas'">
+                <div class="value" [class.gasto]="s.tone === 'negativo'">
                   {{ s.count ? s.value : (s.value | currency) }}
                 </div>
               } @else { <p-skeleton width="8rem" height="1.8rem" styleClass="mt-1" /> }
@@ -106,7 +118,6 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
           <ul>
             @for (b of alertas(); track b.id) {
               <li>
-                <span class="dot" [style.background]="b.color"></span>
                 <span class="name">{{ b.categoria }}</span>
                 <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [severity]="estados[b.estado].severity" [rounded]="true" />
                 <p-progressbar class="bar" [value]="min100(b.porcentaje)" [showValue]="false" [color]="estados[b.estado].color"
@@ -119,34 +130,36 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
       }
 
       <div class="charts">
-        <section class="surface surface-pad">
-          <div class="surface-head"><h2>Gasto por categoría</h2></div>
+        <section class="surface surface-pad" aria-labelledby="cat-titulo">
+          <div class="surface-head">
+            <h2 id="cat-titulo">Gasto por categoría<span class="sub">¿A dónde se fue tu dinero?</span></h2>
+            @if (porCategoria(); as c) {
+              <div class="total"><strong>{{ c.total | currency }}</strong><span>total gastado</span></div>
+            }
+          </div>
           @if (porCategoria(); as c) {
             @if (c.items.length) {
-              <div class="donut">
-                <p-chart type="doughnut" [data]="donutData()" [options]="donutOptions()" height="220px"
-                  [attr.aria-label]="'Gasto por categoría: ' + c.items.length + ' categorías'" />
-                <div class="center"><div><strong>{{ c.total | currency }}</strong><span>total gastado</span></div></div>
-              </div>
-              <ul class="legend">
-                @for (i of c.items; track i.categoryId) {
-                  <li>
-                    <span class="dot" [style.background]="i.color"></span>
+              <ol class="ranking">
+                @for (i of ranking(); track i.categoryId) {
+                  <li [title]="i.nombre + ': ' + (i.total | currency) + ' (' + i.porcentaje + '% del gasto)'">
                     <span class="name">{{ i.nombre }}</span>
                     <span class="num">{{ i.total | currency }}</span>
                     <span class="pct">{{ i.porcentaje }}%</span>
+                    <div class="track" role="presentation"><div class="fill" [style.width.%]="i.ancho"></div></div>
                   </li>
                 }
-              </ul>
+              </ol>
             } @else {
-              <div class="empty"><i class="pi pi-chart-pie"></i>Sin gastos registrados en este periodo.</div>
+              <div class="empty"><i class="pi pi-chart-bar"></i>Sin gastos registrados en este periodo.</div>
             }
-          } @else { <p-skeleton shape="circle" size="180px" styleClass="mx-auto" /> }
+          } @else {
+            @for (n of [1, 2, 3, 4]; track n) { <p-skeleton height="2.2rem" styleClass="mb-3" /> }
+          }
         </section>
 
         <section class="surface surface-pad">
           <div class="surface-head">
-            <h2>Tendencia · últimos {{ mesesTendencia }} meses</h2>
+            <h2>Ingresos vs. gastos<span class="sub">Últimos {{ mesesTendencia }} meses · la barra interior es lo que gastaste</span></h2>
             <p-selectbutton [options]="vistas" [(ngModel)]="vista" optionLabel="label" optionValue="value" [allowEmpty]="false" size="small" aria-label="Vista" />
           </div>
           @if (tendencia(); as t) {
@@ -204,48 +217,39 @@ export class Dashboard {
   stats = computed(() => {
     const r = this.resumen();
     return [
-      { label: 'Ingresos', icon: 'pi-arrow-down-left', cls: 'icon ing', tone: 'ing', value: r?.ingresos ?? '0', count: false },
-      { label: 'Gastos', icon: 'pi-arrow-up-right', cls: 'icon gas', tone: 'gas', value: r?.gastos ?? '0', count: false },
-      { label: 'Balance', icon: 'pi-wallet', cls: 'icon bal', tone: r && +r.balance < 0 ? 'gas' : '', value: r?.balance ?? '0', count: false },
+      { label: 'Ingresos', icon: 'pi-arrow-down-left', cls: 'icon ing', tone: '', value: r?.ingresos ?? '0', count: false },
+      { label: 'Gastos', icon: 'pi-arrow-up-right', cls: 'icon gas', tone: '', value: r?.gastos ?? '0', count: false },
+      // El rojo se reserva para el balance negativo (estado), no para identificar series.
+      { label: 'Balance', icon: 'pi-wallet', cls: 'icon bal', tone: r && +r.balance < 0 ? 'negativo' : '', value: r?.balance ?? '0', count: false },
       { label: 'Movimientos', icon: 'pi-list', cls: 'icon mov', tone: '', value: String(r?.movimientos ?? 0), count: true },
     ];
   });
 
-  private colors = computed(() => (this.theme.dark() ? SERIES.dark : SERIES.light));
+  colors = computed(() => (this.theme.dark() ? SERIES.dark : SERIES.light));
   private money = (v: number) => formatCurrency(v, this.locale, '$');
 
-  donutData = computed<ChartData<'doughnut'>>(() => {
-    const items = this.porCategoria()?.items ?? [];
-    return {
-      labels: items.map((i) => i.nombre),
-      datasets: [{
-        data: items.map((i) => Number(i.total)),
-        backgroundColor: items.map((i) => i.color),
-        borderColor: this.colors().surface, // separación de 2px entre segmentos
-        borderWidth: 2,
-        hoverOffset: 6,
-      }],
-    };
+  /** Categorías de mayor a menor; el ancho de cada barra es relativo a la mayor. */
+  ranking = computed(() => {
+    const items = [...(this.porCategoria()?.items ?? [])].sort((a, b) => Number(b.total) - Number(a.total));
+    const max = Math.max(...items.map((i) => Number(i.total)), 1);
+    return items.map((i) => ({ ...i, ancho: (Number(i.total) / max) * 100 }));
   });
-
-  donutOptions = computed<ChartOptions<'doughnut'>>(() => ({
-    maintainAspectRatio: false,
-    cutout: '72%',
-    plugins: {
-      legend: { display: false },
-      tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${this.money(Number(ctx.parsed))}` } },
-    },
-  }));
 
   trendData = computed<ChartData<'bar'>>(() => {
     const items = this.tendencia()?.items ?? [];
     const c = this.colors();
-    const bar = { borderRadius: 4, borderSkipped: 'start' as const, maxBarThickness: 26, categoryPercentage: 0.6, barPercentage: 0.9 };
+    // El ingreso del mes es un "contenedor" (relleno tenue con borde del color de la serie)
+    // y el gasto, más angosto, lo llena desde abajo. Si el gasto supera al ingreso, sobresale.
+    // Un anillo del color de la tarjeta separa el gasto del borde del ingreso.
+    const bar = { borderRadius: 4, borderSkipped: 'start' as const, grouped: false, categoryPercentage: 0.7 };
     return {
       labels: items.map((i) => `${MESES[i.mes - 1].slice(0, 3)} ${String(i.anio).slice(2)}`),
       datasets: [
-        { ...bar, label: 'Ingresos', data: items.map((i) => Number(i.ingresos)), backgroundColor: c.ingresos },
-        { ...bar, label: 'Gastos', data: items.map((i) => Number(i.gastos)), backgroundColor: c.gastos },
+        { ...bar, label: 'Gastos', data: items.map((i) => Number(i.gastos)), backgroundColor: c.gastos,
+          barPercentage: 0.5, maxBarThickness: 20, borderColor: c.surface, borderWidth: { top: 2, left: 2, right: 2, bottom: 0 }, order: 1 },
+        { ...bar, label: 'Ingresos', data: items.map((i) => Number(i.ingresos)), backgroundColor: c.ingresosFondo,
+          borderColor: c.ingresos, borderWidth: { top: 2, left: 2, right: 2, bottom: 0 },
+          barPercentage: 0.9, maxBarThickness: 40, order: 2 },
       ],
     };
   });
@@ -256,8 +260,12 @@ export class Dashboard {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'rectRounded', color: c.tick, boxHeight: 8 } },
+        legend: {
+          position: 'top', align: 'end', reverse: true,
+          labels: { usePointStyle: true, pointStyle: 'rectRounded', color: c.tick, boxHeight: 8, padding: 16 },
+        },
         tooltip: {
+          itemSort: (a, b) => b.datasetIndex - a.datasetIndex,
           callbacks: {
             label: (ctx) => ` ${ctx.dataset.label}: ${this.money(ctx.parsed.y ?? 0)}`,
             footer: (items) => {
