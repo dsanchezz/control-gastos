@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -80,9 +80,16 @@ interface NavItem { label: string; icon: string; link: string; }
       .backdrop.open { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.35); }
       main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } /* que el botón flotante no tape el final */
       .topbar {
-        display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 10; padding: 10px 12px;
+        display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10; padding: 6px 12px 6px 6px;
         background: var(--app-card); border-bottom: 1px solid var(--app-border); font-weight: 700;
       }
+      .hamburguesa {
+        all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px;
+        cursor: pointer; color: var(--p-text-muted-color);
+      }
+      .hamburguesa:hover { background: var(--p-content-hover-background); }
+      .hamburguesa:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+      .hamburguesa i { font-size: 1.15rem; }
     }
   `,
   template: `
@@ -103,8 +110,11 @@ interface NavItem { label: string; icon: string; link: string; }
     </p-toast>
     <p-confirmdialog [style]="{ width: '420px' }" />
 
-    <div class="backdrop" [class.open]="menuOpen()" (click)="menuOpen.set(false)"></div>
-    <aside [class.open]="menuOpen()" aria-label="Navegación principal">
+    <div class="backdrop" [class.open]="menuOpen()" (click)="cerrarMenu()"></div>
+    <!-- En pantallas compactas el menú cerrado queda inerte (fuera del orden de tabulación) y,
+         abierto, el contenido de atrás es el inerte: el foco no escapa del cajón. -->
+    <aside id="menu-principal" [class.open]="menuOpen()" aria-label="Navegación principal"
+      [attr.inert]="viewport.compacto() && !menuOpen() ? '' : null">
       <div class="brand"><img class="logo" src="brand/logo.png" alt="" /> Balance</div>
       <nav>
         @for (item of nav(); track item.link) {
@@ -126,9 +136,12 @@ interface NavItem { label: string; icon: string; link: string; }
       </div>
     </aside>
 
-    <main>
+    <main [attr.inert]="viewport.compacto() && menuOpen() ? '' : null">
       <div class="topbar">
-        <p-button icon="pi pi-bars" [text]="true" severity="secondary" (onClick)="menuOpen.set(true)" ariaLabel="Abrir menú" />
+        <button #hamburguesa type="button" class="hamburguesa" (click)="abrirMenu()" aria-label="Abrir menú"
+          aria-controls="menu-principal" [attr.aria-expanded]="menuOpen()">
+          <i class="pi pi-bars" aria-hidden="true"></i>
+        </button>
         Balance
       </div>
       @if (!pwa.online()) {
@@ -140,7 +153,7 @@ interface NavItem { label: string; icon: string; link: string; }
       <router-outlet />
     </main>
 
-    @if (viewport.compacto() && !registro.abierto()) {
+    @if (viewport.compacto() && !registro.abierto() && !menuOpen()) {
       <p-button class="fab" label="Registrar" icon="pi pi-plus" (onClick)="registro.abrir()" ariaLabel="Registrar movimiento" />
     }
     <app-transaction-dialog [(visible)]="registro.abierto" [accounts]="cuentas()" [categories]="categorias()"
@@ -159,6 +172,22 @@ export class Shell {
   cuentas = signal<Account[]>([]);
   categorias = signal<Category[]>([]);
   menuOpen = signal(false);
+  private hamburguesa = viewChild<ElementRef<HTMLButtonElement>>('hamburguesa');
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  abrirMenu() {
+    this.menuOpen.set(true);
+    // Tras quitar el inert, lleva el foco al primer enlace del menú.
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('#menu-principal nav a')?.focus());
+  }
+
+  cerrarMenu() {
+    this.menuOpen.set(false);
+    setTimeout(() => this.hamburguesa()?.nativeElement.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  escape() { if (this.menuOpen()) this.cerrarMenu(); }
 
   // Las opciones de ADMIN se ocultan por comodidad; la seguridad real vive en el backend.
   nav = computed<NavItem[]>(() => [
