@@ -26,10 +26,7 @@ interface NavItem { label: string; icon: string; link: string; }
       background: var(--app-card); border-right: 1px solid var(--app-border);
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
-    .logo {
-      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
-      background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700));
-    }
+    .logo { width: 36px; height: 36px; border-radius: 10px; display: block; }
     .section { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--app-muted); padding: 12px 12px 6px; }
     nav a {
       display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
@@ -96,7 +93,7 @@ interface NavItem { label: string; icon: string; link: string; }
 
     <div class="backdrop" [class.open]="menuOpen()" (click)="menuOpen.set(false)"></div>
     <aside [class.open]="menuOpen()" aria-label="Navegación principal">
-      <div class="brand"><span class="logo"><i class="pi pi-wallet"></i></span> Balance</div>
+      <div class="brand"><img class="logo" src="brand/logo.png" alt="" /> Balance</div>
       <nav>
         @for (item of nav(); track item.link) {
           @if (item.link === '/admin/usuarios') { <div class="section">Administración</div> }

@@ -81,7 +81,8 @@ El frontend es una PWA: se puede instalar en el escritorio o en el teléfono y a
 - `ngsw-config.json` guarda en caché la app (JS, CSS, íconos y fuentes). Las respuestas de `/api` **no** se guardan, para que los datos financieros no queden en un equipo compartido después de cerrar sesión. Sin conexión, la app abre y avisa que no puede cargar ni guardar datos.
 - Cuando se publica una versión nueva, aparece un aviso con el botón "Recargar". La app revisa si hay versión nueva al abrirse y cada 30 minutos.
 - En Chrome, Edge y Android aparece el botón "Instalar app" en la barra lateral. En iOS se instala desde Compartir → Agregar a inicio.
-- Íconos en `frontend/public/icons/` (normales, *maskable* para Android y `apple-touch-icon`); manifest en `frontend/public/manifest.webmanifest`.
+- Íconos en `frontend/public/icons/` (normales, *maskable* para Android y `apple-touch-icon`) y logos en `frontend/public/brand/`, generados a partir de la mascota (`frontend/branding/cerdito-original.jpeg`) con `frontend/branding/generar-iconos.mjs`. El manifest está en `frontend/public/manifest.webmanifest`.
+- La identidad es rosa: primario `pink` de Aura en `core/theme.ts` y `theme_color` `#db2777` en el manifest y en `index.html`.
 - En producción, Nginx debe servir sin caché `index.html`, `ngsw-worker.js`, `ngsw.json` y `manifest.webmanifest`. Si no, las versiones nuevas no llegan. El resto de los archivos llevan hash en el nombre y pueden tener caché larga.
 
 ## Variables de entorno del backend
