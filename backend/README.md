@@ -13,7 +13,7 @@ npm run start:prod         # ejecuta dist/main
 
 npx prisma migrate dev     # crea o aplica migraciones en desarrollo
 npx prisma migrate deploy  # aplica migraciones en producción
-npx prisma db seed         # crea el ADMIN inicial (ADMIN_EMAIL / ADMIN_PASSWORD)
+npx prisma db seed         # crea el ADMIN inicial (ADMIN_EMAIL / ADMIN_PASSWORD) y el usuario demo (DEMO_EMAIL / DEMO_PASSWORD)
 npx prisma studio          # explorador de la base de datos
 ```
 

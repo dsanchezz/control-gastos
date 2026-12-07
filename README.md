@@ -44,7 +44,7 @@ npm --prefix frontend install
 # 3. Base de datos
 npm run db:up                                  # Postgres en localhost:5432
 (cd backend && npx prisma migrate dev)         # aplica las migraciones
-(cd backend && npx prisma db seed)             # crea el usuario ADMIN inicial
+(cd backend && npx prisma db seed)             # crea el ADMIN inicial y el usuario de demostración
 
 # 4. Servidores (en dos terminales)
 npm run dev:backend    # http://localhost:3000/api
@@ -53,7 +53,7 @@ npm run dev:frontend   # http://localhost:4200
 
 El frontend redirige `/api` al backend con `frontend/proxy.conf.json`. La documentación interactiva de la API está en http://localhost:3000/api/docs.
 
-El usuario administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `backend/.env`. Los usuarios que se registran desde la app siempre tienen rol `USUARIO`.
+El usuario administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `backend/.env`. Si `DEMO_PASSWORD` está definido, el seed también crea un usuario de demostración con rol `USUARIO` (`DEMO_EMAIL`, por defecto `usuario@gastos.local`), con seis meses de movimientos y tres presupuestos del mes actual: uno en orden, uno en alerta y uno excedido. Volver a correr el seed no duplica datos. Los usuarios que se registran desde la app siempre tienen rol `USUARIO`.
 
 ### Scripts de la raíz
 
@@ -82,6 +82,7 @@ PrimeNG 22 requiere una clave de licencia. Este proyecto usa la licencia **Commu
 | `JWT_EXPIRES_IN` | Vigencia del token (por ejemplo `1d`) |
 | `FRONTEND_ORIGIN` | Origen permitido por CORS |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Credenciales del ADMIN que crea el seed |
+| `DEMO_EMAIL`, `DEMO_PASSWORD` | Usuario de demostración que crea el seed (opcional; sin `DEMO_PASSWORD` no se crea) |
 | `PORT` | Puerto del backend (3000 por defecto) |
 
 ## API
