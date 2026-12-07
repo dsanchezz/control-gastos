@@ -3,6 +3,7 @@ import { Prisma, TxType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthUser } from '../auth/decorators/current-user.decorator.js';
 import type { ByCategoryQueryDto, SummaryQueryDto } from './dto/summary.dto.js';
+import { monthRange } from './month-range.js';
 
 const ZERO = new Prisma.Decimal(0);
 
@@ -10,17 +11,8 @@ const ZERO = new Prisma.Decimal(0);
 export class SummaryService {
   constructor(private prisma: PrismaService) {}
 
-  /** Rango [inicio, fin) del mes en UTC; por defecto el mes actual. */
   private range(q: SummaryQueryDto) {
-    const now = new Date();
-    const mes = q.mes ?? now.getUTCMonth() + 1;
-    const anio = q.anio ?? now.getUTCFullYear();
-    return {
-      mes,
-      anio,
-      desde: new Date(Date.UTC(anio, mes - 1, 1)),
-      hasta: new Date(Date.UTC(anio, mes, 1)),
-    };
+    return monthRange(q.mes, q.anio);
   }
 
   // userId siempre del token.
