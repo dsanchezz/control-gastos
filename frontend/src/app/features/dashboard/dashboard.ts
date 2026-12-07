@@ -23,15 +23,18 @@ import { TooltipModule } from 'primeng/tooltip';
 /** Meses que muestra la gráfica de tendencia. */
 const MESES_TENDENCIA = 6;
 /**
- * Paleta rosa de la marca, validada con validate_palette.js (banda de luminosidad,
- * separación con daltonismo ΔE ≥ 15 y visión normal ≥ 15) en cada modo.
- * Gastos es la serie protagonista: el rosa con más contraste contra la tarjeta.
- * Ingresos queda como referencia, más suave; queda por debajo de 3:1 de contraste,
- * así que sus valores siempre se leen en el tooltip y en la vista Tabla.
+ * Dinero en verde (ingresos) y rojo (gastos); el rosa queda para la marca y las acciones.
+ * Pares validados con validate_palette.js en cada modo:
+ * - Claro: separación con daltonismo ΔE 20.4, visión normal 39.9. Ingresos queda bajo 3:1
+ *   contra la tarjeta (2.28), así que sus valores se leen en el tooltip y en la vista Tabla.
+ * - Oscuro: ΔE 6.7 con daltonismo (banda 6–8, legal solo con codificación secundaria): el ingreso
+ *   es un contenedor con borde y el gasto una barra sólida más angosta, con leyenda y vista Tabla.
+ * Gastos es la serie protagonista: la de más contraste contra la tarjeta.
+ * Los textos usan --app-ingreso / --app-gasto (pasos más oscuros, para 4.5:1), no estos colores.
  */
 const SERIES = {
-  light: { ingresos: '#f472b6', gastos: '#be185d', track: '#fce7f3', ingresosFondo: 'rgba(244,114,182,0.14)', grid: 'rgba(0,0,0,0.05)', tick: '#71717a', surface: '#ffffff' },
-  dark: { ingresos: '#be185d', gastos: '#ee64a7', track: 'rgba(236,72,153,0.12)', ingresosFondo: 'rgba(190,24,93,0.2)', grid: 'rgba(255,255,255,0.06)', tick: '#a1a1aa', surface: '#18181b' },
+  light: { ingresos: '#22c55e', gastos: '#b91c1c', track: '#fee2e2', ingresosFondo: 'rgba(34,197,94,0.12)', grid: 'rgba(0,0,0,0.05)', tick: '#71717a', surface: '#ffffff' },
+  dark: { ingresos: '#16a34a', gastos: '#f26464', track: 'rgba(242,100,100,0.14)', ingresosFondo: 'rgba(22,163,74,0.18)', grid: 'rgba(255,255,255,0.06)', tick: '#a1a1aa', surface: '#18181b' },
 };
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -50,7 +53,6 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     .medidor { margin-top: 18px; }
     .medidor .barra { height: 10px; border-radius: 99px; background: var(--serie-track); overflow: hidden; }
     .medidor .lleno { height: 100%; border-radius: 99px; background: var(--serie-gastos); transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-    .medidor .lleno.excede { background: var(--app-gasto); }
     .medidor small { display: block; margin-top: 8px; color: var(--app-muted); font-size: 0.82rem; }
     dl.cifras { margin: 0; display: grid; align-content: center; gap: 2px; padding-left: 28px; border-left: 1px solid var(--app-border); }
     dl.cifras div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--app-border); }
@@ -143,7 +145,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
               <div class="medidor">
                 <div class="barra" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="usoIngreso()"
                   [attr.aria-valuetext]="usoIngreso() + '% del ingreso gastado'">
-                  <div class="lleno" [class.excede]="usoIngreso() > 100" [style.width.%]="min100(usoIngreso())"></div>
+                  <div class="lleno" [style.width.%]="min100(usoIngreso())"></div>
                 </div>
                 <small>Has gastado el {{ usoIngreso() }}% de lo que {{ frase().actual ? 'has ingresado' : 'ingresaste' }} este mes.</small>
               </div>

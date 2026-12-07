@@ -11,6 +11,21 @@ export const AppPreset = definePreset(Aura, {
       500: '{pink.500}', 600: '{pink.600}', 700: '{pink.700}', 800: '{pink.800}', 900: '{pink.900}',
       950: '{pink.950}',
     },
+    // En claro, el primario por defecto (500) deja el texto blanco en 3.5:1; con 600 llega a 4.6:1 (WCAG AA).
+    colorScheme: {
+      light: {
+        primary: { color: '{primary.600}', contrastColor: '#ffffff', hoverColor: '{primary.700}', activeColor: '{primary.800}' },
+        highlight: { background: '{primary.50}', focusBackground: '{primary.100}', color: '{primary.700}', focusColor: '{primary.800}' },
+      },
+      // En oscuro se conserva el de Aura: primario claro (400) con texto oscuro.
+      dark: {
+        primary: { color: '{primary.400}', contrastColor: '{surface.900}', hoverColor: '{primary.300}', activeColor: '{primary.200}' },
+        highlight: {
+          background: 'color-mix(in srgb, {primary.400}, transparent 84%)', focusBackground: 'color-mix(in srgb, {primary.400}, transparent 76%)',
+          color: 'rgba(255,255,255,.87)', focusColor: 'rgba(255,255,255,.87)',
+        },
+      },
+    },
   },
 });
 
