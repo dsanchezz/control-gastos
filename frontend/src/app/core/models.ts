@@ -1,0 +1,33 @@
+export type Role = 'ADMIN' | 'USUARIO';
+export type TxType = 'INGRESO' | 'GASTO';
+
+export interface User { id: string; nombre: string; email: string; rol: Role; }
+export interface AuthResponse { accessToken: string; user: User; }
+
+export interface Account { id: string; nombre: string; tipo: string; saldoInicial: string; }
+export interface Category { id: string; userId: string | null; nombre: string; tipo: TxType; color: string; }
+
+export interface Transaction {
+  id: string;
+  accountId: string;
+  categoryId: string;
+  monto: string;
+  tipo: TxType;
+  fecha: string;
+  nota: string | null;
+  category: Category;
+  account: Account;
+}
+export interface TransactionPage { items: Transaction[]; total: number; page: number; limit: number; }
+export interface TransactionInput {
+  accountId: string; categoryId: string; monto: number; tipo: TxType; fecha: string; nota?: string;
+}
+export interface TransactionFilters {
+  desde?: string; hasta?: string; categoria?: string; tipo?: TxType | ''; page: number; limit: number;
+}
+
+export interface MonthlySummary { mes: number; anio: number; ingresos: string; gastos: string; balance: string; movimientos: number; }
+export interface CategorySummary {
+  mes: number; anio: number; tipo: TxType; total: string;
+  items: { categoryId: string; nombre: string; color: string; total: string; movimientos: number; porcentaje: number }[];
+}
