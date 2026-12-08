@@ -60,6 +60,10 @@ import { fromIsoDate, toIsoDate } from '../../core/theme';
         </div>
         @if (error()) { <p-message severity="error" icon="pi pi-exclamation-circle">{{ error() }}</p-message> }
         <div class="dialog-actions">
+          @if (tx(); as t) {
+            <p-button class="borrar" label="Eliminar" icon="pi pi-trash" severity="danger" [text]="true"
+              (onClick)="visible.set(false); eliminar.emit(t)" />
+          }
           <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
           <p-button type="submit" label="Guardar" icon="pi pi-check" [loading]="saving()" />
         </div>
@@ -69,6 +73,7 @@ import { fromIsoDate, toIsoDate } from '../../core/theme';
   styles: `
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .opt { display: inline-flex; align-items: center; gap: 8px; }
+    .borrar { margin-right: auto; }
   `,
 })
 export class TransactionDialog {
@@ -80,6 +85,8 @@ export class TransactionDialog {
   accounts = input<Account[]>([]);
   categories = input<Category[]>([]);
   saved = output<void>();
+  /** Pide eliminar el movimiento en edición; quien lo abre confirma y borra. */
+  eliminar = output<Transaction>();
 
   tipos = [{ label: 'Gasto', value: 'GASTO' }, { label: 'Ingreso', value: 'INGRESO' }];
   saving = signal(false);

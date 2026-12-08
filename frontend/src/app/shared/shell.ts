@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -9,7 +9,12 @@ import { Ripple } from 'primeng/ripple';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter } from 'rxjs';
+import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { Account, Category } from '../core/models';
+import { RegistroRapido } from '../core/registro-rapido';
+import { ViewportService } from '../core/viewport';
+import { TransactionDialog } from '../features/transactions/transaction-dialog';
 import { PwaService, TOAST_ACTUALIZACION } from '../core/pwa';
 import { ThemeService } from '../core/theme';
 
@@ -17,7 +22,7 @@ interface NavItem { label: string; icon: string; link: string; }
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, AvatarModule, ToastModule, ConfirmDialogModule, TooltipModule, Ripple],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, AvatarModule, ToastModule, ConfirmDialogModule, TooltipModule, Ripple, TransactionDialog],
   styles: `
     :host { display: flex; min-height: 100vh; }
     aside {
@@ -61,16 +66,30 @@ interface NavItem { label: string; icon: string; link: string; }
     .update .txt strong { display: block; }
     .update .acciones { display: flex; gap: 8px; margin-top: 10px; }
     .topbar { display: none; }
+    /* Botón flotante para registrar, al alcance del pulgar (solo en pantallas compactas). */
+    .fab {
+      position: fixed; z-index: 900; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+      filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--p-primary-color) 35%, transparent));
+    }
+    :host ::ng-deep .fab .p-button { height: 52px; padding-inline: 20px 22px; border-radius: 99px; font-weight: 600; }
     .backdrop { display: none; }
 
     @media (max-width: 900px) {
       aside { position: fixed; z-index: 1001; left: 0; transform: translateX(-100%); transition: transform 0.2s ease; }
       aside.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, 0.2); }
       .backdrop.open { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.35); }
+      main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } /* que el botón flotante no tape el final */
       .topbar {
-        display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 10; padding: 10px 12px;
+        display: flex; align-items: center; gap: 4px; position: sticky; top: 0; z-index: 10; padding: 6px 12px 6px 6px;
         background: var(--app-card); border-bottom: 1px solid var(--app-border); font-weight: 700;
       }
+      .hamburguesa {
+        all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px;
+        cursor: pointer; color: var(--p-text-muted-color);
+      }
+      .hamburguesa:hover { background: var(--p-content-hover-background); }
+      .hamburguesa:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+      .hamburguesa i { font-size: 1.15rem; }
     }
   `,
   template: `
@@ -91,8 +110,11 @@ interface NavItem { label: string; icon: string; link: string; }
     </p-toast>
     <p-confirmdialog [style]="{ width: '420px' }" />
 
-    <div class="backdrop" [class.open]="menuOpen()" (click)="menuOpen.set(false)"></div>
-    <aside [class.open]="menuOpen()" aria-label="Navegación principal">
+    <div class="backdrop" [class.open]="menuOpen()" (click)="cerrarMenu()"></div>
+    <!-- En pantallas compactas el menú cerrado queda inerte (fuera del orden de tabulación) y,
+         abierto, el contenido de atrás es el inerte: el foco no escapa del cajón. -->
+    <aside id="menu-principal" [class.open]="menuOpen()" aria-label="Navegación principal"
+      [attr.inert]="viewport.compacto() && !menuOpen() ? '' : null">
       <div class="brand"><img class="logo" src="brand/logo.png" alt="" /> Balance</div>
       <nav>
         @for (item of nav(); track item.link) {
@@ -114,9 +136,12 @@ interface NavItem { label: string; icon: string; link: string; }
       </div>
     </aside>
 
-    <main>
+    <main [attr.inert]="viewport.compacto() && menuOpen() ? '' : null">
       <div class="topbar">
-        <p-button icon="pi pi-bars" [text]="true" severity="secondary" (onClick)="menuOpen.set(true)" ariaLabel="Abrir menú" />
+        <button #hamburguesa type="button" class="hamburguesa" (click)="abrirMenu()" aria-label="Abrir menú"
+          aria-controls="menu-principal" [attr.aria-expanded]="menuOpen()">
+          <i class="pi pi-bars" aria-hidden="true"></i>
+        </button>
         Balance
       </div>
       @if (!pwa.online()) {
@@ -127,6 +152,12 @@ interface NavItem { label: string; icon: string; link: string; }
       }
       <router-outlet />
     </main>
+
+    @if (viewport.compacto() && !registro.abierto() && !menuOpen()) {
+      <p-button class="fab" label="Registrar" icon="pi pi-plus" (onClick)="registro.abrir()" ariaLabel="Registrar movimiento" />
+    }
+    <app-transaction-dialog [(visible)]="registro.abierto" [accounts]="cuentas()" [categories]="categorias()"
+      (saved)="registrado()" />
   `,
 })
 export class Shell {
@@ -135,7 +166,28 @@ export class Shell {
   pwa = inject(PwaService);
   messages = inject(MessageService);
   readonly toastActualizacion = TOAST_ACTUALIZACION;
+  registro = inject(RegistroRapido);
+  viewport = inject(ViewportService);
+  private api = inject(ApiService);
+  cuentas = signal<Account[]>([]);
+  categorias = signal<Category[]>([]);
   menuOpen = signal(false);
+  private hamburguesa = viewChild<ElementRef<HTMLButtonElement>>('hamburguesa');
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
+
+  abrirMenu() {
+    this.menuOpen.set(true);
+    // Tras quitar el inert, lleva el foco al primer enlace del menú.
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('#menu-principal nav a')?.focus());
+  }
+
+  cerrarMenu() {
+    this.menuOpen.set(false);
+    setTimeout(() => this.hamburguesa()?.nativeElement.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  escape() { if (this.menuOpen()) this.cerrarMenu(); }
 
   // Las opciones de ADMIN se ocultan por comodidad; la seguridad real vive en el backend.
   nav = computed<NavItem[]>(() => [
@@ -153,7 +205,29 @@ export class Shell {
       .join(''),
   );
 
+  /** Atajo N: registrar un movimiento (fuera de campos de texto y sin otro diálogo abierto). */
+  @HostListener('document:keydown', ['$event'])
+  atajo(e: KeyboardEvent) {
+    if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const t = e.target instanceof Element ? e.target : null;
+    if (t?.closest('input, textarea, select, [contenteditable="true"], .p-dialog')) return;
+    if (document.querySelector('.p-dialog-mask')) return;
+    e.preventDefault();
+    this.registro.abrir();
+  }
+
+  registrado() {
+    this.messages.add({ severity: 'success', summary: 'Movimiento registrado', life: 2500 });
+    this.registro.registrado$.next();
+  }
+
   constructor() {
+    // Cuentas y categorías al abrir el registro (las categorías pueden haber cambiado).
+    effect(() => {
+      if (!this.registro.abierto()) return;
+      this.api.categories().subscribe((c) => this.categorias.set(c));
+      this.api.accounts().subscribe((a) => this.cuentas.set(a));
+    });
     // En móvil, cerrar el menú al navegar.
     inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => this.menuOpen.set(false));
   }
