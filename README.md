@@ -73,6 +73,18 @@ PrimeNG 22 requiere una clave de licencia. Este proyecto usa la licencia **Commu
 - Sin clave, o si está incompleta, la app funciona pero PrimeNG muestra el aviso "Invalid PrimeUI License" y explica el motivo en la consola del navegador.
 - La clave termina en el JavaScript que descarga el navegador: no es un secreto.
 
+## App instalable (PWA)
+
+El frontend es una PWA: se puede instalar en el escritorio o en el teléfono y abre aunque no haya conexión.
+
+- El service worker de Angular (`@angular/service-worker`) solo se activa en el build de producción; con `ng serve` no corre. Para probarlo hay que servir `dist/frontend/browser` en `localhost` o con HTTPS: en cualquier otra dirección el navegador no lo registra y la app no se puede instalar.
+- `ngsw-config.json` guarda en caché la app (JS, CSS, íconos y fuentes). Las respuestas de `/api` **no** se guardan, para que los datos financieros no queden en un equipo compartido después de cerrar sesión. Sin conexión, la app abre y avisa que no puede cargar ni guardar datos.
+- Cuando se publica una versión nueva, aparece un aviso con el botón "Recargar". La app revisa si hay versión nueva al abrirse y cada 30 minutos.
+- En Chrome, Edge y Android aparece el botón "Instalar app" en la barra lateral. En iOS se instala desde Compartir → Agregar a inicio.
+- Íconos en `frontend/public/icons/` (normales, *maskable* para Android y `apple-touch-icon`) y logos en `frontend/public/brand/`, generados a partir de la mascota (`frontend/branding/cerdito-original.jpeg`) con `frontend/branding/generar-iconos.mjs`. El manifest está en `frontend/public/manifest.webmanifest`.
+- La identidad es rosa: primario `pink` de Aura en `core/theme.ts` y `theme_color` `#db2777` en el manifest y en `index.html`.
+- En producción, Nginx debe servir sin caché `index.html`, `ngsw-worker.js`, `ngsw.json` y `manifest.webmanifest`. Si no, las versiones nuevas no llegan. El resto de los archivos llevan hash en el nombre y pueden tener caché larga.
+
 ## Variables de entorno del backend
 
 | Variable | Descripción |
@@ -137,5 +149,6 @@ feat-… ──PR──▶ dev ──▶ test ──▶ prod
 | Administración (backend) | ✅ |
 | Presupuestos (backend) | ✅ |
 | Categorías y presupuestos en el frontend, con alertas en el dashboard | ✅ |
+| App instalable (PWA) | ✅ |
 | Administración en el frontend | Pendiente |
-| Docker Compose completo y despliegue en EC2 | Pendiente |
+| Docker Compose completo y despliegue en EC2 (con HTTPS, requerido por la PWA) | Pendiente |

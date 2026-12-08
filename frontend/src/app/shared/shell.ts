@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { AvatarModule } from 'primeng/avatar';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -9,6 +10,7 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { PwaService, TOAST_ACTUALIZACION } from '../core/pwa';
 import { ThemeService } from '../core/theme';
 
 interface NavItem { label: string; icon: string; link: string; }
@@ -24,10 +26,7 @@ interface NavItem { label: string; icon: string; link: string; }
       background: var(--app-card); border-right: 1px solid var(--app-border);
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
-    .logo {
-      width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff;
-      background: linear-gradient(135deg, var(--p-primary-500), var(--p-primary-700));
-    }
+    .logo { width: 36px; height: 36px; border-radius: 10px; display: block; }
     .section { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--app-muted); padding: 12px 12px 6px; }
     nav a {
       display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px;
@@ -49,6 +48,18 @@ interface NavItem { label: string; icon: string; link: string; }
     .user .who strong { display: block; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .user .who span { font-size: 0.75rem; color: var(--app-muted); }
     main { flex: 1; min-width: 0; }
+    .offline {
+      display: flex; align-items: center; gap: 10px; padding: 10px 20px; font-size: 0.88rem;
+      background: color-mix(in srgb, #fbb315 18%, var(--app-card)); border-bottom: 1px solid color-mix(in srgb, #fbb315 45%, transparent);
+    }
+    .offline i { color: #b7791f; }
+    :host-context(.app-dark) .offline i { color: #fbb315; }
+    .install { margin: 0 4px 8px; }
+    .update { display: flex; align-items: flex-start; gap: 12px; width: 100%; }
+    .update > i { font-size: 1.25rem; margin-top: 2px; }
+    .update .txt { flex: 1; }
+    .update .txt strong { display: block; }
+    .update .acciones { display: flex; gap: 8px; margin-top: 10px; }
     .topbar { display: none; }
     .backdrop { display: none; }
 
@@ -64,11 +75,25 @@ interface NavItem { label: string; icon: string; link: string; }
   `,
   template: `
     <p-toast position="top-right" />
+    <p-toast [key]="toastActualizacion" position="bottom-center">
+      <ng-template let-message #message>
+        <div class="update">
+          <i class="pi pi-refresh"></i>
+          <div class="txt">
+            <strong>{{ message.summary }}</strong>{{ message.detail }}
+            <div class="acciones">
+              <p-button label="Recargar" size="small" (onClick)="pwa.reload()" />
+              <p-button label="Después" size="small" [text]="true" severity="secondary" (onClick)="messages.clear(toastActualizacion)" />
+            </div>
+          </div>
+        </div>
+      </ng-template>
+    </p-toast>
     <p-confirmdialog [style]="{ width: '420px' }" />
 
     <div class="backdrop" [class.open]="menuOpen()" (click)="menuOpen.set(false)"></div>
     <aside [class.open]="menuOpen()" aria-label="Navegación principal">
-      <div class="brand"><span class="logo"><i class="pi pi-wallet"></i></span> Balance</div>
+      <div class="brand"><img class="logo" src="brand/logo.png" alt="" /> Balance</div>
       <nav>
         @for (item of nav(); track item.link) {
           @if (item.link === '/admin/usuarios') { <div class="section">Administración</div> }
@@ -76,6 +101,9 @@ interface NavItem { label: string; icon: string; link: string; }
         }
       </nav>
       <div class="spacer"></div>
+      @if (pwa.canInstall()) {
+        <p-button class="install" label="Instalar app" icon="pi pi-download" [outlined]="true" size="small" [fluid]="true" (onClick)="pwa.install()" />
+      }
       <div class="user">
         <p-avatar [label]="iniciales()" shape="circle" [style]="{ background: 'var(--p-primary-100)', color: 'var(--p-primary-700)' }" />
         <div class="who"><strong>{{ auth.user()?.nombre }}</strong><span>{{ auth.isAdmin() ? 'Administrador' : 'Usuario' }}</span></div>
@@ -91,6 +119,12 @@ interface NavItem { label: string; icon: string; link: string; }
         <p-button icon="pi pi-bars" [text]="true" severity="secondary" (onClick)="menuOpen.set(true)" ariaLabel="Abrir menú" />
         Balance
       </div>
+      @if (!pwa.online()) {
+        <div class="offline" role="status">
+          <i class="pi pi-wifi"></i>
+          Sin conexión. Los datos no se pueden cargar ni guardar hasta que vuelva la red.
+        </div>
+      }
       <router-outlet />
     </main>
   `,
@@ -98,6 +132,9 @@ interface NavItem { label: string; icon: string; link: string; }
 export class Shell {
   auth = inject(AuthService);
   theme = inject(ThemeService);
+  pwa = inject(PwaService);
+  messages = inject(MessageService);
+  readonly toastActualizacion = TOAST_ACTUALIZACION;
   menuOpen = signal(false);
 
   // Las opciones de ADMIN se ocultan por comodidad; la seguridad real vive en el backend.

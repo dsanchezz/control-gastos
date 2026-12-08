@@ -5,7 +5,8 @@ import { Component } from '@angular/core';
   selector: 'app-auth-hero',
   styleUrl: './auth-hero.scss',
   template: `
-    <div class="brand"><i class="pi pi-wallet"></i> Balance</div>
+    <div class="brand"><img src="brand/logo.png" alt="" /> Balance</div>
+    <img class="mascota" src="brand/cerdito.png" alt="" />
     <div>
       <h2>Tus finanzas, claras y bajo control.</h2>
       <p>Registra ingresos y gastos, define presupuestos por categoría y entiende a dónde va tu dinero cada mes.</p>
