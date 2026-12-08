@@ -49,3 +49,16 @@ export interface CategorySummary {
   mes: number; anio: number; tipo: TxType; total: string;
   items: { categoryId: string; nombre: string; color: string; total: string; movimientos: number; porcentaje: number }[];
 }
+
+/* Administración */
+export interface AdminUser {
+  id: string; nombre: string; email: string; rol: Role; activo: boolean; createdAt: string; movimientos: number;
+}
+export interface AdminUserPage { items: AdminUser[]; total: number; page: number; limit: number; }
+export interface AdminTransaction extends Transaction { user: { id: string; nombre: string; email: string }; }
+export interface AdminTransactionPage { items: AdminTransaction[]; total: number; page: number; limit: number; }
+export interface AdminTransactionFilters extends TransactionFilters { userId?: string; }
+export interface AdminSummary extends MonthlySummary {
+  usuarios: { total: number; activos: number };
+  gastoPorCategoria: CategorySummary['items'];
+}

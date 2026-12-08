@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { adminGuard, authGuard, guestGuard } from './core/guards';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login').then((m) => m.Login) },
@@ -13,6 +13,15 @@ export const routes: Routes = [
       { path: 'movimientos', loadComponent: () => import('./features/transactions/transactions').then((m) => m.Transactions) },
       { path: 'presupuestos', loadComponent: () => import('./features/budgets/budgets').then((m) => m.Budgets) },
       { path: 'categorias', loadComponent: () => import('./features/categories/categories').then((m) => m.Categories) },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        children: [
+          { path: 'resumen', loadComponent: () => import('./features/admin/overview').then((m) => m.AdminOverview) },
+          { path: 'usuarios', loadComponent: () => import('./features/admin/users').then((m) => m.AdminUsers) },
+          { path: '', pathMatch: 'full', redirectTo: 'resumen' },
+        ],
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },
