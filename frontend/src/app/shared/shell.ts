@@ -18,7 +18,7 @@ import { TransactionDialog } from '../features/transactions/transaction-dialog';
 import { PwaService, TOAST_ACTUALIZACION } from '../core/pwa';
 import { ThemeService } from '../core/theme';
 
-interface NavItem { label: string; icon: string; link: string; }
+interface NavItem { label: string; icon: string; link: string; seccion?: string; }
 
 @Component({
   selector: 'app-shell',
@@ -118,7 +118,7 @@ interface NavItem { label: string; icon: string; link: string; }
       <div class="brand"><img class="logo" src="brand/logo.png" alt="" /> Balance</div>
       <nav>
         @for (item of nav(); track item.link) {
-          @if (item.link === '/admin/usuarios') { <div class="section">Administración</div> }
+          @if (item.seccion) { <div class="section">{{ item.seccion }}</div> }
           <a [routerLink]="item.link" routerLinkActive="active" pRipple><i [class]="'pi ' + item.icon"></i>{{ item.label }}</a>
         }
       </nav>
@@ -195,6 +195,12 @@ export class Shell {
     { label: 'Movimientos', icon: 'pi-arrow-right-arrow-left', link: '/movimientos' },
     { label: 'Presupuestos', icon: 'pi-bullseye', link: '/presupuestos' },
     { label: 'Categorías', icon: 'pi-tags', link: '/categorias' },
+    ...(this.auth.isAdmin()
+      ? [
+          { label: 'Resumen global', icon: 'pi-globe', link: '/admin/resumen', seccion: 'Administración' },
+          { label: 'Usuarios', icon: 'pi-users', link: '/admin/usuarios' },
+        ]
+      : []),
   ]);
 
   iniciales = computed(() =>

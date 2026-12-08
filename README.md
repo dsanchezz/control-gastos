@@ -149,5 +149,5 @@ feat-… ──PR──▶ dev ──▶ test ──▶ prod
 | Presupuestos (backend) | ✅ |
 | Categorías y presupuestos en el frontend, con alertas en el dashboard | ✅ |
 | App instalable (PWA) | ✅ |
-| Administración en el frontend | Pendiente |
+| Administración en el frontend: usuarios (rol y acceso) y resumen global con movimientos de todos | ✅ |
 | Docker Compose completo y despliegue en EC2 (con HTTPS, requerido por la PWA) | Pendiente |
