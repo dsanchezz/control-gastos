@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import {
-  Account, Category, CategoryInput, CategorySummary, MonthlySummary, TransactionFilters, TransactionInput,
+  Account, BudgetInput, BudgetList, Category, CategoryInput, CategorySummary, MonthlySummary, TransactionFilters, TransactionInput,
   TransactionPage, Trend,
 } from './models';
 
@@ -33,6 +33,14 @@ export class ApiService {
   summaryByCategory(mes: number, anio: number) {
     return this.http.get<CategorySummary>('/api/summary/by-category', { params: { mes, anio } });
   }
+  budgets(mes: number, anio: number) {
+    return this.http.get<BudgetList>('/api/budgets', { params: { mes, anio } });
+  }
+  /** Crea el presupuesto o, si ya existe para esa categoría y mes, actualiza su límite. */
+  saveBudget(b: BudgetInput) { return this.http.post('/api/budgets', b); }
+  updateBudget(id: string, limite: number) { return this.http.put(`/api/budgets/${id}`, { limite }); }
+  deleteBudget(id: string) { return this.http.delete(`/api/budgets/${id}`); }
+
   /** Últimos `meses` meses que terminan en mes/anio. */
   trend(meses: number, mes: number, anio: number) {
     return this.http.get<Trend>('/api/summary/trend', { params: { meses, mes, anio } });

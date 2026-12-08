@@ -104,6 +104,7 @@ export class Shell {
   nav = computed<NavItem[]>(() => [
     { label: 'Dashboard', icon: 'pi-chart-bar', link: '/dashboard' },
     { label: 'Movimientos', icon: 'pi-arrow-right-arrow-left', link: '/movimientos' },
+    { label: 'Presupuestos', icon: 'pi-bullseye', link: '/presupuestos' },
     { label: 'Categorías', icon: 'pi-tags', link: '/categorias' },
   ]);
 

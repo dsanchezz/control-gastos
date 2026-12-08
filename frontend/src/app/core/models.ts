@@ -28,6 +28,14 @@ export interface TransactionFilters {
 }
 
 export interface MonthlySummary { mes: number; anio: number; ingresos: string; gastos: string; balance: string; movimientos: number; }
+export type BudgetStatus = 'ok' | 'alerta' | 'excedido';
+export interface Budget {
+  id: string; categoryId: string; categoria: string; color: string; mes: number; anio: number;
+  limite: string; gastado: string; restante: string; porcentaje: number; estado: BudgetStatus;
+}
+export interface BudgetList { mes: number; anio: number; items: Budget[]; alertas: number; }
+export interface BudgetInput { categoryId: string; mes: number; anio: number; limite: number; }
+
 export interface TrendItem { mes: number; anio: number; ingresos: string; gastos: string; balance: string; }
 export interface Trend { meses: number; items: TrendItem[]; }
 

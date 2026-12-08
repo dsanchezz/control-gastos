@@ -8,9 +8,13 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { SkeletonModule } from 'primeng/skeleton';
-import { forkJoin } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { TagModule } from 'primeng/tag';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { CategorySummary, MonthlySummary, Trend } from '../../core/models';
+import { ESTADOS } from '../../core/budget-status';
+import { Budget, CategorySummary, MonthlySummary, Trend } from '../../core/models';
 import { ThemeService } from '../../core/theme';
 
 /** Meses que muestra la gráfica de tendencia. */
@@ -24,7 +28,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CurrencyPipe, FormsModule, ChartModule, DatePickerModule, SkeletonModule, SelectButtonModule, ButtonModule, MessageModule],
+  imports: [CurrencyPipe, FormsModule, ChartModule, DatePickerModule, SkeletonModule, SelectButtonModule, ButtonModule, MessageModule, RouterLink, TagModule, ProgressBarModule],
   styles: `
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
     .stat { display: flex; gap: 14px; align-items: flex-start; }
@@ -38,6 +42,16 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     :host-context(.app-dark) .icon.bal { background: color-mix(in srgb, var(--p-primary-400) 18%, transparent); color: var(--p-primary-300); }
     :host-context(.app-dark) .icon.mov { background: var(--p-surface-800); color: var(--p-surface-300); }
 
+    .alerts { margin-bottom: 16px; border-left: 4px solid #fbb315; }
+    .alerts.has-excedido { border-left-color: #dc3c3d; }
+    .alerts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
+    .alerts li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 10px; }
+    .alerts li .bar { grid-column: 1 / -1; }
+    .alerts li .name { font-weight: 600; }
+    .alerts li .pct { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .alerts li small { grid-column: 1 / -1; color: var(--app-muted); }
+    :host ::ng-deep .alerts .p-progressbar { height: 6px; border-radius: 99px; }
+    .alerts a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
     .charts { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 16px; }
     @media (max-width: 1000px) { .charts { grid-template-columns: 1fr; } }
     .donut { position: relative; height: 220px; }
@@ -82,6 +96,27 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
           </div>
         }
       </div>
+
+      @if (alertas().length) {
+        <section class="surface surface-pad alerts" [class.has-excedido]="hayExcedidos()" aria-labelledby="alertas-titulo">
+          <div class="surface-head">
+            <h2 id="alertas-titulo"><i class="pi pi-bell"></i> Alertas de presupuesto</h2>
+            <a routerLink="/presupuestos">Ver presupuestos <i class="pi pi-arrow-right" style="font-size: 0.75rem"></i></a>
+          </div>
+          <ul>
+            @for (b of alertas(); track b.id) {
+              <li>
+                <span class="dot" [style.background]="b.color"></span>
+                <span class="name">{{ b.categoria }}</span>
+                <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [severity]="estados[b.estado].severity" [rounded]="true" />
+                <p-progressbar class="bar" [value]="min100(b.porcentaje)" [showValue]="false" [color]="estados[b.estado].color"
+                  [attr.aria-label]="b.categoria + ': ' + b.porcentaje + '% del límite'" />
+                <small>{{ b.gastado | currency }} de {{ b.limite | currency }} · <span class="pct">{{ b.porcentaje }}%</span></small>
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       <div class="charts">
         <section class="surface surface-pad">
@@ -157,6 +192,11 @@ export class Dashboard {
   resumen = signal<MonthlySummary | null>(null);
   porCategoria = signal<CategorySummary | null>(null);
   tendencia = signal<Trend | null>(null);
+  estados = ESTADOS;
+  /** Presupuestos del mes en alerta o excedidos (la API ya los ordena por porcentaje). */
+  alertas = signal<Budget[]>([]);
+  hayExcedidos = computed(() => this.alertas().some((b) => b.estado === 'excedido'));
+  min100 = (n: number) => Math.min(n, 100);
   private mesSel = signal(this.periodo);
 
   nombreMes = computed(() => `${MESES[this.mesSel().getMonth()].toLowerCase()} ${this.mesSel().getFullYear()}`);
@@ -249,12 +289,20 @@ export class Dashboard {
     this.resumen.set(null);
     this.porCategoria.set(null);
     this.tendencia.set(null);
+    this.alertas.set([]);
     forkJoin([
       this.api.summary(mes, anio),
       this.api.summaryByCategory(mes, anio),
       this.api.trend(MESES_TENDENCIA, mes, anio),
+      // Si fallan los presupuestos, el resto del dashboard sigue mostrándose.
+      this.api.budgets(mes, anio).pipe(catchError(() => of(null))),
     ]).subscribe({
-      next: ([r, c, t]) => { this.resumen.set(r); this.porCategoria.set(c); this.tendencia.set(t); },
+      next: ([r, c, t, b]) => {
+        this.resumen.set(r);
+        this.porCategoria.set(c);
+        this.tendencia.set(t);
+        this.alertas.set(b?.items.filter((i) => i.estado !== 'ok') ?? []);
+      },
       error: () => this.error.set('No se pudo cargar el resumen'),
     });
   }

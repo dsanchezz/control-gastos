@@ -11,6 +11,7 @@ export const routes: Routes = [
     children: [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
       { path: 'movimientos', loadComponent: () => import('./features/transactions/transactions').then((m) => m.Transactions) },
+      { path: 'presupuestos', loadComponent: () => import('./features/budgets/budgets').then((m) => m.Budgets) },
       { path: 'categorias', loadComponent: () => import('./features/categories/categories').then((m) => m.Categories) },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
