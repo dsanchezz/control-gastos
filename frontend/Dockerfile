@@ -13,13 +13,16 @@ ARG PRIMENG_LICENSE=""
 ENV PRIMENG_LICENSE=${PRIMENG_LICENSE}
 
 # Cargar código fuente y compilar para producción (incluye el service worker de la PWA)
+# Subruta donde se publica la app (p. ej. /integradora/balance/). En local, la raíz.
+ARG BASE_HREF=/
+
 COPY . .
-RUN npm run build
+RUN npm run build -- --base-href ${BASE_HREF}
 
 # Etapa 2: servidor web
 FROM nginx:alpine
 
-# Configuración: SPA, proxy de /api al backend y caché correcta para la PWA
+# Configuración: rutas de Angular y caché correcta para la PWA
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Sacar los archivos estáticos de la etapa de compilación

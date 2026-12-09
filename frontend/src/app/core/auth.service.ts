@@ -4,8 +4,11 @@ import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { AuthResponse, User } from './models';
 
-const TOKEN_KEY = 'gastos.token';
-const USER_KEY = 'gastos.user';
+// La app puede servirse en varias subrutas del mismo dominio (p. ej. /integradora/balance/ y
+// /integradora/test/balance/): cada una guarda su propia sesión. En local queda 'gastos.token'.
+const NS = 'gastos' + new URL(document.baseURI).pathname.replace(/\/$/, '').replaceAll('/', '.');
+const TOKEN_KEY = `${NS}.token`;
+const USER_KEY = `${NS}.user`;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -22,11 +25,11 @@ export class AuthService {
   get token() { return this._token(); }
 
   login(email: string, password: string) {
-    return this.http.post<AuthResponse>('/api/auth/login', { email, password }).pipe(tap((r) => this.store(r)));
+    return this.http.post<AuthResponse>('api/auth/login', { email, password }).pipe(tap((r) => this.store(r)));
   }
 
   register(nombre: string, email: string, password: string) {
-    return this.http.post<AuthResponse>('/api/auth/register', { nombre, email, password }).pipe(tap((r) => this.store(r)));
+    return this.http.post<AuthResponse>('api/auth/register', { nombre, email, password }).pipe(tap((r) => this.store(r)));
   }
 
   logout() {

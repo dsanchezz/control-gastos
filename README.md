@@ -33,7 +33,6 @@ Requisitos: Node.js LTS y Docker.
 
 ```bash
 # 1. Variables de entorno
-cp .env.example .env                  # variables ENV_* de Docker Compose (Postgres, y para levantar todo en contenedores)
 cp backend/.env.example backend/.env  # cambia JWT_SECRET y ADMIN_PASSWORD
 cp frontend/.env.example frontend/.env  # pon tu clave de PrimeNG en PRIMENG_LICENSE
 
@@ -59,7 +58,7 @@ El usuario administrador inicial usa `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `backen
 
 | Script | Qué hace |
 |---|---|
-| `npm run db:up` / `npm run db:down` | Levanta o detiene Postgres con Docker Compose |
+| `npm run db:up` / `npm run db:down` | Levanta o detiene la Postgres local (`docker-compose.local.yml`) |
 | `npm run dev:backend` | Backend en modo watch |
 | `npm run dev:frontend` | Frontend con `ng serve` |
 | `npm run test:backend` | Pruebas unitarias del backend |
@@ -85,41 +84,42 @@ El frontend es una PWA: se puede instalar en el escritorio o en el teléfono y a
 - La identidad es rosa: primario `pink` de Aura en `core/theme.ts` y `theme_color` `#db2777` en el manifest y en `index.html`.
 - En producción, Nginx debe servir sin caché `index.html`, `ngsw-worker.js`, `ngsw.json` y `manifest.webmanifest`. Si no, las versiones nuevas no llegan. El resto de los archivos llevan hash en el nombre y pueden tener caché larga.
 
-## Docker y despliegue con Jenkins
+## Despliegue en integradora (AWS + Jenkins)
 
-Toda la app corre en contenedores con `docker-compose.yml`:
+Balance se publica en la EC2 de integradora junto con otros proyectos, en dos entornos:
 
-| Servicio | Contenedor | Qué hace |
-|---|---|---|
-| `db` | `balance-persistencia` | PostgreSQL 16, datos en el volumen `pgdata`. Puerto solo en `127.0.0.1`. |
-| `balance-backend` | `balance-servicios` | API NestJS. Al arrancar aplica migraciones (`prisma migrate deploy`) y el seed (idempotente). |
-| `balance-frontend` | `balance-cliente` | Angular servido por Nginx (`frontend/nginx.conf`), que reenvía `/api` al backend. |
+| Entorno | Rama | URL | Credencial de Jenkins |
+|---|---|---|---|
+| prod | `prod` | https://dsanchezz.duckdns.org/integradora/balance/ | `balance-prod-env` |
+| test | `test` | https://dsanchezz.duckdns.org/integradora/test/balance/ | `balance-test-env` |
 
-Las variables salen del `.env` de la raíz con prefijo `ENV_` (ver `.env.example`); el compose las traduce a las que lee cada servicio. `ENV_JWT_SECRET` y `ENV_ADMIN_PASSWORD` son obligatorias.
+**Arquitectura**
 
-```bash
-cp .env.example .env    # y cambia contraseñas y JWT
-docker compose -p balance up -d --build
-# App: http://localhost (ENV_FRONTEND_PORT) · API: http://localhost:3000/api/docs (ENV_BACKEND_PORT)
+```
+navegador ──HTTPS──▶ Nginx central (~/environment, certificado Let's Encrypt)
+                       ├─ /integradora/balance/      ─▶ balance-prod-cliente   (Angular + Nginx)
+                       ├─ /integradora/balance/api/  ─▶ balance-prod-servicios (NestJS)
+                       └─ /integradora/test/balance/… ─▶ balance-test-…
+                 redes integradora-web (frontends) e integradora-api (backends)
+balance-*-servicios ──▶ integradora-postgres (schema balance_prod / balance_test)
+                                   red integradora-db (interna, sin salida a internet)
 ```
 
-### Jenkins
+- Ningún contenedor de proyecto publica puertos: solo el Nginx central (80/443).
+- Frontend y backend no comparten red: el navegador llama a la API por la URL pública.
+- Una sola Postgres para todos los proyectos; cada proyecto y entorno tiene su usuario y su schema, y no ve los de los demás.
+- La app se compila para su subruta (`ENV_BASE_HREF`) y guarda la sesión por subruta, así que test y prod no se mezclan aunque compartan dominio.
 
-El `Jenkinsfile` despliega en la máquina donde corre el agente (por ejemplo, la EC2), con cinco etapas:
+**Pipeline** (`Jenkinsfile`, jobs `integradora/balance-test` y `integradora/balance-prod`, disparados por push):
 
-1. **Detener servicios**: `docker compose down` (sin `-v`: los datos de Postgres se conservan).
-2. **Eliminar imágenes**: borra solo las imágenes propias `balance-*`.
-3. **Construir proyecto**: `docker compose build --no-cache`.
-4. **Levantar servicios**: `docker compose up -d`.
-5. **Verificar**: espera hasta 2 minutos a que la API responda; si no, muestra los logs del backend y marca el build como fallido.
+1. **Preparar**: toma el entorno de la rama (`test` o `prod`) y elige su credencial.
+2. **Detener servicios** y **Eliminar imagenes** (`balance-*:<entorno>`; los datos viven en Postgres).
+3. **Preparar base de datos**: crea o actualiza el usuario y el schema (`infra/integradora/postgres/preparar-esquema.sh`).
+4. **Construir proyecto**: una imagen a la vez, sin caché.
+5. **Levantar servicios**.
+6. **Verificar**: espera a que la app y `api/docs` respondan por la URL pública; si no, muestra los logs del backend.
 
-Requisitos en el servidor de Jenkins:
-
-- Docker con el plugin `compose`, y el usuario `jenkins` en el grupo `docker`.
-- Una credencial de tipo **Secret file** con id `balance-env` que contenga el `.env` de producción.
-- Un job de tipo *Pipeline* que lea el `Jenkinsfile` de la rama `prod` (con webhook de GitHub para el despliegue continuo).
-
-La PWA requiere HTTPS fuera de `localhost`: en producción, pon un certificado (por ejemplo, Let's Encrypt) delante del puerto del frontend.
+Las variables de cada entorno están en `.env.example`. La infraestructura compartida (Postgres, rutas del Nginx central y cómo sumar otro proyecto) está en [`infra/integradora/README.md`](infra/integradora/README.md).
 
 ## Variables de entorno del backend
 
