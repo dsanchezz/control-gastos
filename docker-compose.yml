@@ -1,20 +1,74 @@
 services:
+  # Servicios a configurar, a través del alias.
+  # Las variables vienen del .env de la raíz (prefijo ENV_); en Jenkins, de la credencial balance-env.
+
+  # Base de datos PostgreSQL. En desarrollo se levanta sola con `npm run db:up`.
   db:
     image: postgres:16-alpine
+    container_name: balance-persistencia
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-gastos}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gastos}
-      POSTGRES_DB: ${POSTGRES_DB:-gastos}
+      POSTGRES_USER: ${ENV_DB_USER:-gastos}
+      POSTGRES_PASSWORD: ${ENV_DB_PASS:-gastos}
+      POSTGRES_DB: ${ENV_DB_NAME:-gastos}
     ports:
-      - "5432:5432"
+      # Solo accesible desde la propia máquina (desarrollo local y respaldos), nunca desde internet
+      - "127.0.0.1:${ENV_DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gastos}"]
+      test: ["CMD-SHELL", "pg_isready -U ${ENV_DB_USER:-gastos} -d ${ENV_DB_NAME:-gastos}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      - balance-net
+
+  # API NestJS: al arrancar aplica migraciones y el seed, y luego escucha en el 3000.
+  balance-backend:
+    image: balance-backend:v1.0
+    build:
+      context: ./backend
+    container_name: balance-servicios
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${ENV_DB_USER:-gastos}:${ENV_DB_PASS:-gastos}@db:5432/${ENV_DB_NAME:-gastos}?schema=public
+      JWT_SECRET: ${ENV_JWT_SECRET:?Falta ENV_JWT_SECRET en el .env}
+      JWT_EXPIRES_IN: ${ENV_JWT_EXPIRES_IN:-1d}
+      FRONTEND_ORIGIN: ${ENV_FRONTEND_ORIGIN:-http://localhost}
+      ADMIN_EMAIL: ${ENV_ADMIN_EMAIL:-admin@gastos.local}
+      ADMIN_PASSWORD: ${ENV_ADMIN_PASSWORD:?Falta ENV_ADMIN_PASSWORD en el .env}
+      DEMO_EMAIL: ${ENV_DEMO_EMAIL:-usuario@gastos.local}
+      DEMO_PASSWORD: ${ENV_DEMO_PASSWORD:-}
+    ports:
+      # API directa (Swagger en /api/docs). La app usa /api a través de Nginx.
+      - "${ENV_BACKEND_PORT:-3000}:3000"
+    networks:
+      - balance-net
+
+  # Angular compilado y servido por Nginx, que también reenvía /api al backend.
+  balance-frontend:
+    image: balance-frontend:v1.0
+    build:
+      context: ./frontend
+      args:
+        PRIMENG_LICENSE: ${ENV_PRIMENG_LICENSE:-}
+    container_name: balance-cliente
+    restart: unless-stopped
+    depends_on:
+      - balance-backend
+    ports:
+      - "${ENV_FRONTEND_PORT:-80}:80"
+    networks:
+      - balance-net
 
 volumes:
   pgdata:
+
+networks:
+  balance-net:
+    name: balance-net
