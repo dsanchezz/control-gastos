@@ -2,75 +2,112 @@ pipeline {
     agent any
 
     environment {
-        COMPOSE_PROJECT_NAME = 'balance'
+        PROYECTO = 'balance'
         COMPOSE_FILE = 'docker-compose.yml'
-        // Credencial de Jenkins de tipo "Secret file" con el .env de producción (ver .env.example)
-        ENV_FILE = credentials('balance-env')
     }
 
     stages {
-        stage('Detener servicios') {
+        stage('Preparar') {
             steps {
-                echo 'Deteniendo contenedores...'
-                // Sin -v: el volumen de Postgres (los datos) se conserva entre despliegues
-                sh '''
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down
-                '''
+                script {
+                    // El entorno sale de la rama del job: test → balance-test, prod → balance-prod
+                    def rama = (env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    if (!(rama in ['test', 'prod'])) {
+                        error("Solo se despliegan las ramas test y prod (rama recibida: '${rama}')")
+                    }
+                    env.ENTORNO = rama
+                    env.COMPOSE_PROJECT_NAME = "${env.PROYECTO}-${rama}"
+                    echo "Desplegando ${env.PROYECTO} en ${rama} (proyecto compose: ${env.COMPOSE_PROJECT_NAME})"
+                }
             }
         }
-        stage('Eliminar imagenes') {
-            steps {
-                echo 'Eliminando imagenes anteriores...'
-                // Solo las imágenes propias (balance-*); la de Postgres se conserva
-                sh '''
-                    IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | grep '^balance-' | sort -u)
-                    for IMAGE in $IMAGES; do
-                        echo "Eliminando imagen: $IMAGE"
-                        docker rmi "$IMAGE" || true
-                    done
-                '''
+
+        stage('Despliegue') {
+            environment {
+                // Credencial de Jenkins de tipo "Secret file": balance-test o balance-prod (ver .env.example)
+                ENV_FILE = credentials("balance-${env.ENTORNO}")
             }
-        }
-        stage('Construir proyecto') {
-            steps {
-                echo 'Construyendo nuevas imagenes...'
-                sh '''
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
-                '''
-            }
-        }
-        stage('Levantar servicios') {
-            steps {
-                echo 'Levantando servicios...'
-                sh '''
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
-                '''
-            }
-        }
-        stage('Verificar') {
-            steps {
-                echo 'Esperando a que la API responda...'
-                // El backend aplica migraciones y seed antes de escuchar: se le dan hasta 2 minutos
-                sh '''
-                    for i in $(seq 1 24); do
-                        if docker exec balance-cliente wget -q -O /dev/null http://balance-backend:3000/api/docs; then
-                            echo "API disponible"
-                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} ps
-                            exit 0
-                        fi
-                        sleep 5
-                    done
-                    echo "La API no respondió a tiempo"
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} logs --tail=80 balance-backend
-                    exit 1
-                '''
+            stages {
+                stage('Detener servicios') {
+                    steps {
+                        echo 'Deteniendo contenedores...'
+                        sh '''
+                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down
+                        '''
+                    }
+                }
+                stage('Eliminar imagenes') {
+                    steps {
+                        echo 'Eliminando imagenes anteriores...'
+                        // Solo las imágenes de este proyecto y entorno (balance-*:<entorno>)
+                        sh '''
+                            IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | grep '^balance-' | sort -u)
+                            for IMAGE in $IMAGES; do
+                                echo "Eliminando imagen: $IMAGE"
+                                docker rmi "$IMAGE" || true
+                            done
+                        '''
+                    }
+                }
+                stage('Preparar base de datos') {
+                    steps {
+                        echo 'Preparando usuario y schema en la Postgres de integradora...'
+                        // set +x: la contraseña del proyecto no debe aparecer en el log
+                        sh '''
+                            set +x
+                            set -a; . "${ENV_FILE}"; set +a
+                            sh infra/integradora/postgres/preparar-esquema.sh
+                        '''
+                    }
+                }
+                stage('Construir proyecto') {
+                    steps {
+                        echo 'Construyendo nuevas imagenes...'
+                        // Una imagen a la vez: el servidor tiene poca memoria
+                        sh '''
+                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-backend
+                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-frontend
+                            docker image prune -f
+                        '''
+                    }
+                }
+                stage('Levantar servicios') {
+                    steps {
+                        echo 'Levantando servicios...'
+                        sh '''
+                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
+                        '''
+                    }
+                }
+                stage('Verificar') {
+                    steps {
+                        echo 'Esperando a que la app y la API respondan por la URL publica...'
+                        // El backend aplica migraciones y seed antes de escuchar: hasta 2 minutos
+                        sh '''
+                            set +x
+                            set -a; . "${ENV_FILE}"; set +a
+                            URL="${ENV_FRONTEND_ORIGIN:-https://dsanchezz.duckdns.org}${ENV_BASE_HREF}"
+                            for i in $(seq 1 24); do
+                                if curl -fsS -o /dev/null "${URL}" && curl -fsS -o /dev/null "${URL}api/docs"; then
+                                    echo "Disponible en ${URL}"
+                                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} ps
+                                    exit 0
+                                fi
+                                sleep 5
+                            done
+                            echo "La app no respondio a tiempo en ${URL}"
+                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} logs --tail=80 balance-backend
+                            exit 1
+                        '''
+                    }
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Construcción del proyecto finalizada con éxito'
+            echo "Construcción del proyecto finalizada con éxito (${env.ENTORNO})"
         }
         failure {
             echo 'Error durante la construcción del proyecto'

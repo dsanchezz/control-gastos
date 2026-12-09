@@ -1,74 +1,51 @@
 services:
-  # Servicios a configurar, a través del alias.
-  # Las variables vienen del .env de la raíz (prefijo ENV_); en Jenkins, de la credencial balance-env.
+  # Despliegue de Balance en integradora (Jenkins). Un mismo archivo sirve para test y prod:
+  # las variables ENV_* vienen de la credencial balance-<entorno> (ver .env.example).
+  #
+  # Ningún contenedor publica puertos: todo vive en las redes de integradora.
+  #  - integradora-web: el Nginx central llega a los frontends.
+  #  - integradora-api: el Nginx central llega a los backends.
+  #  - integradora-db (interna, sin salida a internet): los backends llegan a la Postgres compartida.
+  # Frontend y backend no comparten red: el navegador llama a la API por la URL pública.
 
-  # Base de datos PostgreSQL. En desarrollo se levanta sola con `npm run db:up`.
-  db:
-    image: postgres:16-alpine
-    container_name: balance-persistencia
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${ENV_DB_USER:-gastos}
-      POSTGRES_PASSWORD: ${ENV_DB_PASS:-gastos}
-      POSTGRES_DB: ${ENV_DB_NAME:-gastos}
-    ports:
-      # Solo accesible desde la propia máquina (desarrollo local y respaldos), nunca desde internet
-      - "127.0.0.1:${ENV_DB_PORT:-5432}:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${ENV_DB_USER:-gastos} -d ${ENV_DB_NAME:-gastos}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    networks:
-      - balance-net
-
-  # API NestJS: al arrancar aplica migraciones y el seed, y luego escucha en el 3000.
+  # API NestJS: al arrancar aplica migraciones en su schema y corre el seed (idempotente).
   balance-backend:
-    image: balance-backend:v1.0
+    image: balance-backend:${ENV_ENTORNO:?Falta ENV_ENTORNO (test o prod)}
     build:
       context: ./backend
-    container_name: balance-servicios
+    container_name: balance-${ENV_ENTORNO}-servicios
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       PORT: 3000
-      DATABASE_URL: postgresql://${ENV_DB_USER:-gastos}:${ENV_DB_PASS:-gastos}@db:5432/${ENV_DB_NAME:-gastos}?schema=public
-      JWT_SECRET: ${ENV_JWT_SECRET:?Falta ENV_JWT_SECRET en el .env}
+      DATABASE_URL: postgresql://${ENV_DB_USER:?Falta ENV_DB_USER}:${ENV_DB_PASS:?Falta ENV_DB_PASS}@integradora-postgres:5432/${ENV_DB_NAME:-integradora}?schema=${ENV_DB_SCHEMA:?Falta ENV_DB_SCHEMA}
+      JWT_SECRET: ${ENV_JWT_SECRET:?Falta ENV_JWT_SECRET}
       JWT_EXPIRES_IN: ${ENV_JWT_EXPIRES_IN:-1d}
-      FRONTEND_ORIGIN: ${ENV_FRONTEND_ORIGIN:-http://localhost}
+      FRONTEND_ORIGIN: ${ENV_FRONTEND_ORIGIN:-https://dsanchezz.duckdns.org}
       ADMIN_EMAIL: ${ENV_ADMIN_EMAIL:-admin@gastos.local}
-      ADMIN_PASSWORD: ${ENV_ADMIN_PASSWORD:?Falta ENV_ADMIN_PASSWORD en el .env}
+      ADMIN_PASSWORD: ${ENV_ADMIN_PASSWORD:?Falta ENV_ADMIN_PASSWORD}
       DEMO_EMAIL: ${ENV_DEMO_EMAIL:-usuario@gastos.local}
       DEMO_PASSWORD: ${ENV_DEMO_PASSWORD:-}
-    ports:
-      # API directa (Swagger en /api/docs). La app usa /api a través de Nginx.
-      - "${ENV_BACKEND_PORT:-3000}:3000"
     networks:
-      - balance-net
+      - integradora-api
+      - integradora-db
 
-  # Angular compilado y servido por Nginx, que también reenvía /api al backend.
+  # Angular compilado para su subruta y servido por Nginx.
   balance-frontend:
-    image: balance-frontend:v1.0
+    image: balance-frontend:${ENV_ENTORNO}
     build:
       context: ./frontend
       args:
+        BASE_HREF: ${ENV_BASE_HREF:?Falta ENV_BASE_HREF}
         PRIMENG_LICENSE: ${ENV_PRIMENG_LICENSE:-}
-    container_name: balance-cliente
+    container_name: balance-${ENV_ENTORNO}-cliente
     restart: unless-stopped
-    depends_on:
-      - balance-backend
-    ports:
-      - "${ENV_FRONTEND_PORT:-80}:80"
     networks:
-      - balance-net
-
-volumes:
-  pgdata:
+      - integradora-web
 
 networks:
-  balance-net:
-    name: balance-net
+  integradora-web:
+    external: true
+  integradora-api:
+    external: true
+  integradora-db:
+    external: true

@@ -1,0 +1,30 @@
+# Postgres compartida por todos los proyectos de integradora (test y prod).
+# Cada proyecto y entorno usa su propio usuario y schema dentro de la base "integradora";
+# los crea su pipeline con preparar-esquema.sh. En el servidor vive en ~/integradora/postgres.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: integradora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PG_SUPERUSER_PASS:?Falta PG_SUPERUSER_PASS en el .env}
+      POSTGRES_DB: integradora
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d integradora"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Sin puertos publicados: solo la alcanzan los backends por la red interna
+    networks:
+      - integradora-db
+
+volumes:
+  pgdata:
+    name: integradora-pgdata
+
+networks:
+  integradora-db:
+    external: true
