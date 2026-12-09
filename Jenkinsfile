@@ -1,6 +1,11 @@
 pipeline {
     agent any
 
+    options {
+        // Un despliegue a la vez por job (test y prod sí pueden correr en paralelo)
+        disableConcurrentBuilds()
+    }
+
     environment {
         PROYECTO = 'balance'
         COMPOSE_FILE = 'docker-compose.yml'
@@ -77,11 +82,16 @@ pipeline {
                 stage('Construir proyecto') {
                     steps {
                         echo 'Construyendo nuevas imagenes...'
-                        // Una imagen a la vez: el servidor tiene poca memoria
+                        // Una imagen a la vez y un proyecto a la vez: el servidor tiene poca memoria.
+                        // El candado es compartido por todos los jobs de integradora (test y prod de cada proyecto).
                         sh '''
-                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-backend
-                            docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-frontend
-                            docker image prune -f
+                            echo "Esperando turno para construir (candado de integradora)..."
+                            flock -w 3600 /var/lib/jenkins/integradora-build.lock sh -c '
+                                set -e
+                                docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-backend
+                                docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache balance-frontend
+                                docker image prune -f || echo "Limpieza de imagenes omitida"
+                            '
                         '''
                     }
                 }
