@@ -14,3 +14,6 @@ frontend/src/app/core/env.generated.ts
 
 # Binario del motor de Impeccable (se descarga al usarlo)
 .claude/skills/impeccable/scripts/bin/
+
+# Archivos .env con nombre (p. ej. credenciales de Jenkins por entorno)
+*.env
