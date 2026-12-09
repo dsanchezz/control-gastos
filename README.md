@@ -90,8 +90,8 @@ Balance se publica en la EC2 de integradora junto con otros proyectos, en dos en
 
 | Entorno | Rama | URL | Credencial de Jenkins |
 |---|---|---|---|
-| prod | `prod` | https://dsanchezz.duckdns.org/integradora/balance/ | `balance-prod-env` |
-| test | `test` | https://dsanchezz.duckdns.org/integradora/test/balance/ | `balance-test-env` |
+| prod | `prod` | https://dsanchezz.duckdns.org/integradora/balance/ | `balance-prod` |
+| test | `test` | https://dsanchezz.duckdns.org/integradora/test/balance/ | `balance-test` |
 
 **Arquitectura**
 

@@ -32,7 +32,7 @@ Ejemplo: `proyecto2`, publicado en `/integradora/proyecto2/` (prod) y `/integrad
 2. **Base de datos**: `DATABASE_URL` hacia `integradora-postgres:5432/integradora` con su propio usuario y schema (`proyecto2_test`, `proyecto2_prod`). Su pipeline corre `preparar-esquema.sh` (cópialo) antes de levantar.
 3. **Frontend**: compilado para su subruta y con las llamadas a la API relativas a ella (`api/...`), sin proxy interno al backend.
 4. **Nginx**: copia `nginx/balance.conf` como `proyecto2.conf`, cambia nombres y rutas, súbelo a `~/environment/nginx/integradora/` y recarga: `docker exec nginx nginx -t && docker exec nginx nginx -s reload`.
-5. **Jenkins**: en la carpeta `integradora`, jobs `proyecto2-test` (rama `test`) y `proyecto2-prod` (rama `prod`) tipo *Pipeline from SCM* con la credencial `GIT_TOKEN` y el disparador de push de GitHub; credenciales *Secret file* `proyecto2-test-env` y `proyecto2-prod-env`; webhook del repo hacia `http://54.158.204.108:8080/github-webhook/`.
+5. **Jenkins**: en la carpeta `integradora`, jobs `proyecto2-test` (rama `test`) y `proyecto2-prod` (rama `prod`) tipo *Pipeline from SCM* con la credencial `GIT_TOKEN` y el disparador de push de GitHub; credenciales *Secret file* `proyecto2-test` y `proyecto2-prod`; webhook del repo hacia `http://54.158.204.108:8080/github-webhook/`.
 
 ## Respaldo de la base
 

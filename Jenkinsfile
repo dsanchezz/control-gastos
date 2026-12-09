@@ -24,8 +24,8 @@ pipeline {
 
         stage('Despliegue') {
             environment {
-                // Credencial de Jenkins de tipo "Secret file": balance-test-env o balance-prod-env (ver .env.example)
-                ENV_FILE = credentials("balance-${env.ENTORNO}-env")
+                // Credencial de Jenkins de tipo "Secret file": balance-test o balance-prod (ver .env.example)
+                ENV_FILE = credentials("balance-${env.ENTORNO}")
             }
             stages {
                 stage('Detener servicios') {
