@@ -1,0 +1,8 @@
+node_modules
+dist
+.angular
+coverage
+.env
+*.log
+src/app/core/env.generated.ts
+logo-balance.jpeg

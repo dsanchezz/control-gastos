@@ -9,53 +9,53 @@ import {
 export class ApiService {
   private http = inject(HttpClient);
 
-  accounts() { return this.http.get<Account[]>('/api/accounts'); }
-  categories() { return this.http.get<Category[]>('/api/categories'); }
-  createCategory(c: CategoryInput) { return this.http.post<Category>('/api/categories', c); }
-  updateCategory(id: string, c: Partial<Omit<CategoryInput, 'global'>>) { return this.http.put<Category>(`/api/categories/${id}`, c); }
-  deleteCategory(id: string) { return this.http.delete(`/api/categories/${id}`); }
+  accounts() { return this.http.get<Account[]>('api/accounts'); }
+  categories() { return this.http.get<Category[]>('api/categories'); }
+  createCategory(c: CategoryInput) { return this.http.post<Category>('api/categories', c); }
+  updateCategory(id: string, c: Partial<Omit<CategoryInput, 'global'>>) { return this.http.put<Category>(`api/categories/${id}`, c); }
+  deleteCategory(id: string) { return this.http.delete(`api/categories/${id}`); }
 
   transactions(f: TransactionFilters) {
-    return this.http.get<TransactionPage>('/api/transactions', { params: txParams(f) });
+    return this.http.get<TransactionPage>('api/transactions', { params: txParams(f) });
   }
-  createTransaction(t: TransactionInput) { return this.http.post('/api/transactions', t); }
-  updateTransaction(id: string, t: Partial<TransactionInput>) { return this.http.put(`/api/transactions/${id}`, t); }
-  deleteTransaction(id: string) { return this.http.delete(`/api/transactions/${id}`); }
+  createTransaction(t: TransactionInput) { return this.http.post('api/transactions', t); }
+  updateTransaction(id: string, t: Partial<TransactionInput>) { return this.http.put(`api/transactions/${id}`, t); }
+  deleteTransaction(id: string) { return this.http.delete(`api/transactions/${id}`); }
 
   summary(mes: number, anio: number) {
-    return this.http.get<MonthlySummary>('/api/summary', { params: { mes, anio } });
+    return this.http.get<MonthlySummary>('api/summary', { params: { mes, anio } });
   }
   summaryByCategory(mes: number, anio: number) {
-    return this.http.get<CategorySummary>('/api/summary/by-category', { params: { mes, anio } });
+    return this.http.get<CategorySummary>('api/summary/by-category', { params: { mes, anio } });
   }
   budgets(mes: number, anio: number) {
-    return this.http.get<BudgetList>('/api/budgets', { params: { mes, anio } });
+    return this.http.get<BudgetList>('api/budgets', { params: { mes, anio } });
   }
   /** Crea el presupuesto o, si ya existe para esa categoría y mes, actualiza su límite. */
-  saveBudget(b: BudgetInput) { return this.http.post('/api/budgets', b); }
-  updateBudget(id: string, limite: number) { return this.http.put(`/api/budgets/${id}`, { limite }); }
-  deleteBudget(id: string) { return this.http.delete(`/api/budgets/${id}`); }
+  saveBudget(b: BudgetInput) { return this.http.post('api/budgets', b); }
+  updateBudget(id: string, limite: number) { return this.http.put(`api/budgets/${id}`, { limite }); }
+  deleteBudget(id: string) { return this.http.delete(`api/budgets/${id}`); }
 
   /** Últimos `meses` meses que terminan en mes/anio. */
   trend(meses: number, mes: number, anio: number) {
-    return this.http.get<Trend>('/api/summary/trend', { params: { meses, mes, anio } });
+    return this.http.get<Trend>('api/summary/trend', { params: { meses, mes, anio } });
   }
 
   /* Administración (el backend exige rol ADMIN) */
   adminUsers(q: string, page: number, limit: number) {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (q.trim()) params = params.set('q', q.trim());
-    return this.http.get<AdminUserPage>('/api/admin/users', { params });
+    return this.http.get<AdminUserPage>('api/admin/users', { params });
   }
-  updateUserRole(id: string, rol: Role) { return this.http.put<AdminUser>(`/api/admin/users/${id}/role`, { rol }); }
-  updateUserStatus(id: string, activo: boolean) { return this.http.patch<AdminUser>(`/api/admin/users/${id}/status`, { activo }); }
+  updateUserRole(id: string, rol: Role) { return this.http.put<AdminUser>(`api/admin/users/${id}/role`, { rol }); }
+  updateUserStatus(id: string, activo: boolean) { return this.http.patch<AdminUser>(`api/admin/users/${id}/status`, { activo }); }
   adminTransactions(f: AdminTransactionFilters) {
     let params = txParams(f);
     if (f.userId) params = params.set('userId', f.userId);
-    return this.http.get<AdminTransactionPage>('/api/admin/transactions', { params });
+    return this.http.get<AdminTransactionPage>('api/admin/transactions', { params });
   }
   adminSummary(mes: number, anio: number) {
-    return this.http.get<AdminSummary>('/api/admin/summary', { params: { mes, anio } });
+    return this.http.get<AdminSummary>('api/admin/summary', { params: { mes, anio } });
   }
 }
 

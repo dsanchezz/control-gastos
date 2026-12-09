@@ -20,11 +20,11 @@ describe('auth', () => {
   it('login guarda sesión y el interceptor agrega el Bearer', () => {
     const { auth, http, ctrl } = setup();
     auth.login('a@a.com', 'x').subscribe();
-    ctrl.expectOne('/api/auth/login').flush(resp('USUARIO'));
+    ctrl.expectOne('api/auth/login').flush(resp('USUARIO'));
     expect(auth.isLoggedIn()).toBe(true);
 
-    http.get('/api/transactions').subscribe();
-    const req = ctrl.expectOne('/api/transactions');
+    http.get('api/transactions').subscribe();
+    const req = ctrl.expectOne('api/transactions');
     expect(req.request.headers.get('Authorization')).toBe('Bearer tok123');
     req.flush({});
   });
@@ -32,10 +32,10 @@ describe('auth', () => {
   it('un 401 en una ruta protegida cierra la sesión', () => {
     const { auth, http, ctrl } = setup();
     auth.login('a@a.com', 'x').subscribe();
-    ctrl.expectOne('/api/auth/login').flush(resp('USUARIO'));
+    ctrl.expectOne('api/auth/login').flush(resp('USUARIO'));
 
-    http.get('/api/summary').subscribe({ error: () => {} });
-    ctrl.expectOne('/api/summary').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.get('api/summary').subscribe({ error: () => {} });
+    ctrl.expectOne('api/summary').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(auth.isLoggedIn()).toBe(false);
   });
 
@@ -48,12 +48,12 @@ describe('auth', () => {
   it('adminGuard bloquea a USUARIO y permite a ADMIN', () => {
     const { auth, ctrl, router } = setup();
     auth.login('a@a.com', 'x').subscribe();
-    ctrl.expectOne('/api/auth/login').flush(resp('USUARIO'));
+    ctrl.expectOne('api/auth/login').flush(resp('USUARIO'));
     const r = TestBed.runInInjectionContext(() => adminGuard({} as any, {} as any));
     expect(router.serializeUrl(r as any)).toBe('/dashboard');
 
     auth.login('a@a.com', 'x').subscribe();
-    ctrl.expectOne('/api/auth/login').flush(resp('ADMIN'));
+    ctrl.expectOne('api/auth/login').flush(resp('ADMIN'));
     expect(TestBed.runInInjectionContext(() => adminGuard({} as any, {} as any))).toBe(true);
   });
 });

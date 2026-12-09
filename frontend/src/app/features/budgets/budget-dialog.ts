@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -18,7 +18,7 @@ import { apiError, Budget, Category } from '../../core/models';
   `,
   template: `
     <p-dialog [(visible)]="visible" [modal]="true" [header]="budget() ? 'Editar presupuesto' : 'Nuevo presupuesto'"
-      [style]="{ width: '420px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="true">
+      [style]="{ width: '420px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="false">
       <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
         <p class="periodo"><i class="pi pi-calendar"></i> {{ periodo() }}</p>
         <div class="field">
@@ -78,12 +78,14 @@ export class BudgetDialog {
     effect(() => {
       if (!this.visible()) return;
       const b = this.budget();
-      this.error.set('');
-      this.saving.set(false);
-      this.form.reset({ categoryId: b?.categoryId ?? '', limite: b ? Number(b.limite) : null });
-      // Al editar solo cambia el límite: categoría y mes forman la clave del presupuesto.
-      this.form.controls.categoryId.setValidators(b ? [] : [Validators.required]);
-      this.form.controls.categoryId.updateValueAndValidity();
+      untracked(() => {
+        this.error.set('');
+        this.saving.set(false);
+        this.form.reset({ categoryId: b?.categoryId ?? '', limite: b ? Number(b.limite) : null });
+        // Al editar solo cambia el límite: categoría y mes forman la clave del presupuesto.
+        this.form.controls.categoryId.setValidators(b ? [] : [Validators.required]);
+        this.form.controls.categoryId.updateValueAndValidity();
+      });
     });
   }
 
