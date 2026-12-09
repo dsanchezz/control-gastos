@@ -69,18 +69,18 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 
     .alerts { margin-bottom: 16px; border-left: 4px solid #fbb315; }
     .alerts.has-excedido { border-left-color: #dc3c3d; }
-    .alerts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 24px; }
+    .alerts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; }
     .alerts li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
     .alerts li .bar { grid-column: 1 / -1; }
     .alerts li .name { font-weight: 600; }
     .alerts li .pct { font-variant-numeric: tabular-nums; font-weight: 600; }
     .alerts li small { grid-column: 1 / -1; color: var(--app-muted); }
     :host ::ng-deep .alerts .p-progressbar { height: 6px; border-radius: 99px; }
-    .alerts a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; font-size: 0.9rem; }
+    .alerts a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; font-size: 0.9rem; padding: 12px 0; margin: -12px 0; }
     .charts { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 16px; }
-    @media (max-width: 1000px) { .charts { grid-template-columns: 1fr; } }
+    @media (max-width: 1000px) { .charts { grid-template-columns: minmax(0, 1fr); } }
     .surface-head .sub { display: block; font-size: 0.8rem; color: var(--app-muted); font-weight: 500; margin-top: 2px; }
-    .total { text-align: right; }
+    .total { text-align: right; margin-left: auto; }
     .total strong { display: block; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
     .total span { font-size: 0.75rem; color: var(--app-muted); }
     /* Gasto por categoría: barras horizontales ordenadas, un solo tono (categorías nominales). */
@@ -97,6 +97,22 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
     table.datos { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     table.datos th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); font-weight: 600; }
     table.datos th, table.datos td { padding: 10px 8px; border-bottom: 1px solid var(--app-border); }
+    .tabla-scroll { overflow-x: auto; }
+    .corto { display: none; }
+
+    /* Teléfono: encabezado en una fila, gráfica más baja y tabla compacta. */
+    @media (max-width: 640px) {
+      .page-header { align-items: center; margin-bottom: 16px; }
+      .page-header p { display: none; } /* el mes ya está en el selector */
+      :host ::ng-deep .acciones-header .p-datepicker { width: 170px; }
+      .alerts .surface-head { flex-wrap: nowrap; }
+      .trend { height: 230px; }
+      table.datos { font-size: 0.8rem; }
+      table.datos th, table.datos td { padding: 8px 4px; }
+      table.datos th { font-size: 0.68rem; }
+      .largo { display: none; }
+      .corto { display: inline; }
+    }
   `,
   template: `
     <div class="page" [style.--serie-ingresos]="colors().ingresos" [style.--serie-gastos]="colors().gastos" [style.--serie-track]="colors().track">
@@ -165,7 +181,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
         <section class="surface surface-pad alerts" [class.has-excedido]="hayExcedidos()" aria-labelledby="alertas-titulo">
           <div class="surface-head">
             <h2 id="alertas-titulo"><i class="pi pi-bell"></i> Alertas de presupuesto</h2>
-            <a routerLink="/presupuestos">Ver presupuestos <i class="pi pi-arrow-right" style="font-size: 0.75rem"></i></a>
+            <a routerLink="/presupuestos" aria-label="Ver todos los presupuestos">Ver todos <i class="pi pi-arrow-right" style="font-size: 0.75rem"></i></a>
           </div>
           <ul>
             @for (b of alertas(); track b.id) {
@@ -217,23 +233,23 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
           @if (tendencia(); as t) {
             @if (vista === 'grafica') {
               <div class="trend">
-                <p-chart type="bar" [data]="trendData()" [options]="trendOptions()" height="300px"
+                <p-chart type="bar" [data]="trendData()" [options]="trendOptions()" height="100%"
                   [attr.aria-label]="'Ingresos y gastos de los últimos ' + mesesTendencia + ' meses. Cambia a Tabla para leer los valores.'" />
               </div>
             } @else {
-              <table class="datos">
+              <div class="tabla-scroll"><table class="datos">
                 <thead><tr><th>Mes</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Balance</th></tr></thead>
                 <tbody>
                   @for (i of t.items; track $index) {
                     <tr>
-                      <td>{{ meses[i.mes - 1] }} {{ i.anio }}</td>
+                      <td><span class="largo">{{ meses[i.mes - 1] }} {{ i.anio }}</span><span class="corto">{{ meses[i.mes - 1].slice(0, 3) }} {{ i.anio % 100 }}</span></td>
                       <td class="num">{{ i.ingresos | currency }}</td>
                       <td class="num">{{ i.gastos | currency }}</td>
                       <td class="num" [class.negativo]="+i.balance < 0">{{ i.balance | currency }}</td>
                     </tr>
                   }
                 </tbody>
-              </table>
+              </table></div>
             }
           } @else { <p-skeleton height="300px" /> }
         </section>

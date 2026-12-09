@@ -23,14 +23,18 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
     SelectButtonModule, SkeletonModule, TableModule,
   ],
   styles: `
-    .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 640px) { .totals { grid-template-columns: 1fr 1fr; gap: 10px; } .totals .surface-pad { padding: 14px 16px; } }
+    .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+    .totals > * { min-width: 0; }
+    @media (max-width: 640px) {
+      .totals { grid-template-columns: 1fr 1fr; gap: 10px; } .totals .surface-pad { padding: 14px 16px; }
+      .totals .value { font-size: 1.1rem; overflow-wrap: anywhere; }
+    }
     .totals .label { color: var(--app-muted); font-size: 0.85rem; font-weight: 500; }
     .totals .value { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .totals .value small { font-size: 0.85rem; font-weight: 500; color: var(--app-muted); }
     .categorias { margin-bottom: 16px; }
     .surface-head .sub { display: block; font-size: 0.8rem; color: var(--app-muted); font-weight: 500; margin-top: 2px; }
-    ol.ranking { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 32px; }
+    ol.ranking { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px 32px; }
     ol.ranking li { display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 4px 12px; font-size: 0.9rem; }
     ol.ranking .name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     ol.ranking .pct { color: var(--app-muted); font-size: 0.8rem; width: 46px; text-align: right; font-variant-numeric: tabular-nums; }

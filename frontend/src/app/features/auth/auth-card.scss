@@ -6,9 +6,14 @@ h1 { margin: 0 0 6px; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02
 p.sub { margin: 0 0 28px; color: var(--app-muted); }
 form { display: flex; flex-direction: column; gap: 18px; }
 .alt { margin-top: 24px; text-align: center; color: var(--app-muted); font-size: 0.9rem; }
-.alt a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; }
+.alt a { color: var(--p-primary-color); font-weight: 600; text-decoration: none; display: inline-block; padding: 12px 4px; margin: -12px -4px; } // zona de toque más alta
+
+/* Sin el panel de la mascota (pantallas compactas), la marca va arriba del formulario. */
+.marca { display: none; align-items: center; gap: 10px; margin-bottom: 28px; font-weight: 700; font-size: 1.1rem; }
+.marca img { width: 40px; height: 40px; border-radius: 12px; }
 
 @media (max-width: 900px) {
   :host { grid-template-columns: 1fr; }
   app-auth-hero { display: none; }
+  .marca { display: flex; }
 }

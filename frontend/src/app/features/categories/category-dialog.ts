@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, model, output, signal } from '@angular/core';
+import { Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -31,7 +31,7 @@ const SWATCHES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a1
   `,
   template: `
     <p-dialog [(visible)]="visible" [modal]="true" [header]="category() ? 'Editar categoría' : 'Nueva categoría'"
-      [style]="{ width: '420px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="true">
+      [style]="{ width: '420px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="false">
       <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
         <div class="field">
           <label for="nombre">Nombre</label>
@@ -100,11 +100,14 @@ export class CategoryDialog {
     effect(() => {
       if (!this.visible()) return;
       const c = this.category();
-      this.error.set('');
-      this.saving.set(false);
-      this.form.reset({ nombre: c?.nombre ?? '', tipo: c?.tipo ?? this.tipoInicial(), color: c?.color ?? SWATCHES[0], global: false });
-      // Cambiar el tipo dejaría movimientos de gasto en una categoría de ingreso: solo se elige al crear.
-      if (c) this.form.controls.tipo.disable(); else this.form.controls.tipo.enable();
+      // Solo abrir/cerrar o cambiar la categoría reinicia el formulario (no las demás entradas).
+      untracked(() => {
+        this.error.set('');
+        this.saving.set(false);
+        this.form.reset({ nombre: c?.nombre ?? '', tipo: c?.tipo ?? this.tipoInicial(), color: c?.color ?? SWATCHES[0], global: false });
+        // Cambiar el tipo dejaría movimientos de gasto en una categoría de ingreso: solo se elige al crear.
+        if (c) this.form.controls.tipo.disable(); else this.form.controls.tipo.enable();
+      });
     });
   }
 

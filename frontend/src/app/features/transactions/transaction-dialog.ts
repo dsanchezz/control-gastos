@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -22,7 +22,8 @@ import { fromIsoDate, toIsoDate } from '../../core/theme';
   ],
   template: `
     <p-dialog [(visible)]="visible" [modal]="true" [header]="tx() ? 'Editar movimiento' : 'Nuevo movimiento'"
-      [style]="{ width: '440px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="true">
+      [style]="{ width: '440px' }" [breakpoints]="{ '520px': '95vw' }" [draggable]="false" [dismissableMask]="false" (onShow)="enfocarMonto()">
+      <!-- Tocar fuera no lo cierra: un toque de más borraría lo capturado. Se cierra con Cancelar, la X o Esc. -->
       <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
         <p-selectbutton [options]="tipos" formControlName="tipo" optionLabel="label" optionValue="value" [allowEmpty]="false"
           [fluid]="true" aria-label="Tipo" />
@@ -105,26 +106,41 @@ export class TransactionDialog {
   categoriasDelTipo = computed(() => this.categories().filter((c) => c.tipo === this.tipo()));
 
   constructor() {
-    // Rellena el formulario cada vez que se abre.
+    // Rellena el formulario al abrirse (o al cambiar el movimiento en edición). Solo depende de esas
+    // dos señales: si dependiera de las cuentas o categorías, que pueden llegar después de abrir con una
+    // conexión lenta, el formulario se reiniciaría y borraría lo que la persona ya escribió.
     effect(() => {
       if (!this.visible()) return;
       const t = this.tx();
-      this.error.set('');
-      this.saving.set(false);
-      this.form.reset({
-        tipo: t?.tipo ?? 'GASTO',
-        monto: t ? Number(t.monto) : null,
-        categoryId: t?.categoryId ?? '',
-        accountId: t?.accountId ?? this.accounts()[0]?.id ?? '',
-        fecha: t ? fromIsoDate(t.fecha) : new Date(),
-        nota: t?.nota ?? '',
+      untracked(() => {
+        this.error.set('');
+        this.saving.set(false);
+        this.form.reset({
+          tipo: t?.tipo ?? 'GASTO',
+          monto: t ? Number(t.monto) : null,
+          categoryId: t?.categoryId ?? '',
+          accountId: t?.accountId ?? this.accounts()[0]?.id ?? '',
+          fecha: t ? fromIsoDate(t.fecha) : new Date(),
+          nota: t?.nota ?? '',
+        });
       });
+    });
+    // Si las cuentas llegan con el diálogo ya abierto, elige la primera sin tocar lo demás.
+    effect(() => {
+      const primera = this.accounts()[0]?.id;
+      const cuenta = this.form.controls.accountId;
+      if (primera && untracked(this.visible) && !cuenta.value) cuenta.setValue(primera);
     });
     // Al cambiar el tipo, limpia la categoría si ya no corresponde.
     this.form.controls.tipo.valueChanges.subscribe((tipo) => {
       const cat = this.categories().find((c) => c.id === this.form.controls.categoryId.value);
       if (cat && cat.tipo !== tipo) this.form.controls.categoryId.setValue('');
     });
+  }
+
+  /** Al registrar, el cursor va directo al monto (en el teléfono abre el teclado numérico). */
+  enfocarMonto() {
+    if (!this.tx()) document.getElementById('monto')?.focus();
   }
 
   save() {

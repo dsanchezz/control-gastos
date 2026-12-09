@@ -40,14 +40,17 @@ import { ViewportService } from '../../core/viewport';
     .persona strong { font-weight: 600; display: flex; align-items: center; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .persona small { color: var(--app-muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     tr.inactivo .persona, li.inactivo .persona { opacity: 0.55; }
-    .estado { display: inline-flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+    /* La etiqueta completa es zona de toque del interruptor (44 px de alto). */
+    .estado { display: inline-flex; align-items: center; gap: 10px; font-size: 0.88rem; min-height: 44px; cursor: pointer; }
     .rol { width: 170px; }
     /* Teléfono: una tarjeta por usuario con sus controles debajo. */
     ul.lista { list-style: none; margin: 0; padding: 0; }
-    ul.lista li { display: grid; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--app-border); }
+    ul.lista li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; border-top: 1px solid var(--app-border); }
     ul.lista li:first-child { border-top: none; }
     ul.lista .controles { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    ul.lista .controles .rol { flex: 1; max-width: 200px; }
+    ul.lista .controles .rol { flex: 1 1 0; min-width: 0; max-width: 200px; }
+    ul.lista .controles .estado { flex: none; }
+    :host ::ng-deep ul.lista .p-select { min-width: 0; }
     .cargando { display: grid; gap: 10px; padding: 16px; }
   `,
   template: `
@@ -131,7 +134,7 @@ import { ViewportService } from '../../core/viewport';
     <ng-template #rol let-u>
       <p-select class="rol" [options]="roles" optionLabel="label" optionValue="value" [ngModel]="u.rol"
         (ngModelChange)="cambiarRol(u, $event)" [disabled]="esYo(u) || guardando() === u.id" [fluid]="true"
-        [ariaLabel]="'Rol de ' + u.nombre" size="small" />
+        [ariaLabel]="'Rol de ' + u.nombre" />
     </ng-template>
 
     <ng-template #estado let-u>
