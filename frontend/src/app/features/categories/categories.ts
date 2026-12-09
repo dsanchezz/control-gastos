@@ -14,15 +14,15 @@ import { CategoryDialog } from './category-dialog';
   selector: 'app-categories',
   imports: [ButtonModule, TagModule, TooltipModule, MessageModule, SkeletonModule, CategoryDialog],
   styles: `
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; align-items: start; }
     .count { color: var(--app-muted); font-weight: 500; margin-left: 6px; }
     ul { list-style: none; margin: 0; padding: 0; }
     li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--app-border); }
     li:first-child { border-top: none; }
     .swatch { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; }
     .swatch i { color: #fff; font-size: 0.85rem; }
-    .name { flex: 1; font-weight: 500; }
-    .lock { color: var(--app-muted); padding: 0 12px; }
+    .name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+    .lock { color: var(--app-muted); width: 40px; flex: none; text-align: center; }
   `,
   template: `
     <div class="page">

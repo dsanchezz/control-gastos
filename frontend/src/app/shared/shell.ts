@@ -108,7 +108,7 @@ interface NavItem { label: string; icon: string; link: string; seccion?: string;
         </div>
       </ng-template>
     </p-toast>
-    <p-confirmdialog [style]="{ width: '420px' }" />
+    <p-confirmdialog [style]="{ width: '420px' }" [breakpoints]="{ '520px': 'calc(100vw - 32px)' }" />
 
     <div class="backdrop" [class.open]="menuOpen()" (click)="cerrarMenu()"></div>
     <!-- En pantallas compactas el menú cerrado queda inerte (fuera del orden de tabulación) y,

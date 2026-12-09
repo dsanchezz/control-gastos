@@ -51,7 +51,7 @@ body {
 }
 .surface-pad { padding: 20px; }
 .surface h2 { margin: 0; font-size: 1rem; font-weight: 600; }
-.surface .surface-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.surface .surface-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 
 .ingreso { color: var(--app-ingreso); }
 .gasto { color: var(--app-gasto); }
