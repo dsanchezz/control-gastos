@@ -33,7 +33,7 @@ Requisitos: Node.js LTS y Docker.
 
 ```bash
 # 1. Variables de entorno
-cp .env.example .env                  # credenciales de Postgres para Docker Compose
+cp .env.example .env                  # variables ENV_* de Docker Compose (Postgres, y para levantar todo en contenedores)
 cp backend/.env.example backend/.env  # cambia JWT_SECRET y ADMIN_PASSWORD
 cp frontend/.env.example frontend/.env  # pon tu clave de PrimeNG en PRIMENG_LICENSE
 
@@ -84,6 +84,42 @@ El frontend es una PWA: se puede instalar en el escritorio o en el teléfono y a
 - Íconos en `frontend/public/icons/` (normales, *maskable* para Android y `apple-touch-icon`) y logos en `frontend/public/brand/`, generados a partir de la mascota (`frontend/branding/cerdito-original.jpeg`) con `frontend/branding/generar-iconos.mjs`. El manifest está en `frontend/public/manifest.webmanifest`.
 - La identidad es rosa: primario `pink` de Aura en `core/theme.ts` y `theme_color` `#db2777` en el manifest y en `index.html`.
 - En producción, Nginx debe servir sin caché `index.html`, `ngsw-worker.js`, `ngsw.json` y `manifest.webmanifest`. Si no, las versiones nuevas no llegan. El resto de los archivos llevan hash en el nombre y pueden tener caché larga.
+
+## Docker y despliegue con Jenkins
+
+Toda la app corre en contenedores con `docker-compose.yml`:
+
+| Servicio | Contenedor | Qué hace |
+|---|---|---|
+| `db` | `balance-persistencia` | PostgreSQL 16, datos en el volumen `pgdata`. Puerto solo en `127.0.0.1`. |
+| `balance-backend` | `balance-servicios` | API NestJS. Al arrancar aplica migraciones (`prisma migrate deploy`) y el seed (idempotente). |
+| `balance-frontend` | `balance-cliente` | Angular servido por Nginx (`frontend/nginx.conf`), que reenvía `/api` al backend. |
+
+Las variables salen del `.env` de la raíz con prefijo `ENV_` (ver `.env.example`); el compose las traduce a las que lee cada servicio. `ENV_JWT_SECRET` y `ENV_ADMIN_PASSWORD` son obligatorias.
+
+```bash
+cp .env.example .env    # y cambia contraseñas y JWT
+docker compose -p balance up -d --build
+# App: http://localhost (ENV_FRONTEND_PORT) · API: http://localhost:3000/api/docs (ENV_BACKEND_PORT)
+```
+
+### Jenkins
+
+El `Jenkinsfile` despliega en la máquina donde corre el agente (por ejemplo, la EC2), con cinco etapas:
+
+1. **Detener servicios**: `docker compose down` (sin `-v`: los datos de Postgres se conservan).
+2. **Eliminar imágenes**: borra solo las imágenes propias `balance-*`.
+3. **Construir proyecto**: `docker compose build --no-cache`.
+4. **Levantar servicios**: `docker compose up -d`.
+5. **Verificar**: espera hasta 2 minutos a que la API responda; si no, muestra los logs del backend y marca el build como fallido.
+
+Requisitos en el servidor de Jenkins:
+
+- Docker con el plugin `compose`, y el usuario `jenkins` en el grupo `docker`.
+- Una credencial de tipo **Secret file** con id `balance-env` que contenga el `.env` de producción.
+- Un job de tipo *Pipeline* que lea el `Jenkinsfile` de la rama `prod` (con webhook de GitHub para el despliegue continuo).
+
+La PWA requiere HTTPS fuera de `localhost`: en producción, pon un certificado (por ejemplo, Let's Encrypt) delante del puerto del frontend.
 
 ## Variables de entorno del backend
 
