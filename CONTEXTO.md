@@ -9,8 +9,8 @@ Aplicación web full stack para el control de gastos personales. Permite registr
 | Capa | Tecnología |
 |---|---|
 | Frontend | Angular (standalone components, signals) + TypeScript |
-| UI | Angular Material o PrimeNG (+ Tailwind CSS opcional) |
-| Gráficas | ngx-charts o Chart.js (ng2-charts) |
+| UI | PrimeNG 22 con tema Aura (primario índigo), modo claro y oscuro |
+| Gráficas | Chart.js mediante `p-chart` de PrimeNG |
 | Formularios | Reactive Forms |
 | Peticiones | `HttpClient` + interceptores |
 | Backend | **NestJS** (Node.js + TypeScript) |
@@ -19,9 +19,9 @@ Aplicación web full stack para el control de gastos personales. Permite registr
 | Autenticación | `@nestjs/jwt` + Passport (JWT con el rol como claim) |
 | Validación | `class-validator` + `class-transformer` |
 | Documentación API | `@nestjs/swagger` |
-| Pruebas | Jest |
+| Pruebas | Vitest (backend) |
 | Contenedores | Docker Compose (Postgres + backend + frontend) |
-| Despliegue | **EC2 de AWS** (configuración por definir) |
+| Despliegue | **EC2 de AWS** con Docker Compose + Nginx |
 
 > Decisiones previas descartadas: Spring Boot + Flyway (se prefirió no usar Java) y Next.js como frontend (se prefirió Angular).
 
@@ -202,10 +202,13 @@ npm run start:dev                 # http://localhost:3000
 - Control de acceso con **dos roles** (ADMIN / USUARIO).
 - Despliegue en **EC2 de AWS** (no Vercel/Render/Railway).
 - Proyecto orientado a portafolio: sistema administrativo con roles, reportes y lógica de negocio.
+- Roles definitivos: **ADMIN / USUARIO**.
+- Librería de UI: **PrimeNG 22 con tema Aura** (reemplazó a Angular Material para un look más actual); gráficas con **Chart.js** vía `p-chart`. PrimeNG 22 requiere clave de licencia: se usa la **Community** (gratuita, renovación anual), configurada en `frontend/.env` (`PRIMENG_LICENSE`), fuera de git.
+- Primera versión **sin gastos recurrentes** (quedan como extra; el modelo `Recurring` ya existe). Cuentas múltiples se mantienen mínimas (listar y crear), sin CRUD completo.
+- Despliegue: una sola instancia EC2 con **Docker Compose** (Postgres + backend + frontend servido por **Nginx**, que también hace proxy de `/api`). Base de datos en la misma instancia, no RDS. HTTPS con Let's Encrypt cuando haya dominio.
+- Flujo de ramas: `feat-…` → **`dev`** (integración) → **`test`** (pruebas) → **`prod`** (despliegue continuo). **`main` no se usa.**
 
 ## 14. Pendientes por definir
 
-- Confirmar los dos roles definitivos (ADMIN/USUARIO u otra combinación como ADMIN/CAPTURISTA).
-- Elegir librería de UI (Angular Material vs PrimeNG).
-- Decidir si se incluyen múltiples cuentas y gastos recurrentes en la primera versión.
-- Configuración del despliegue en EC2 (Nginx, PM2 o Docker, base de datos en RDS o en la misma instancia, HTTPS).
+- Configurar el despliegue continuo desde la rama `prod` hacia EC2.
+- Dominio y HTTPS.

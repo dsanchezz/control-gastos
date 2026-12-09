@@ -8,10 +8,19 @@ import { CreateTransactionDto, QueryTransactionsDto, UpdateTransactionDto } from
 export class TransactionsService {
   constructor(private prisma: PrismaService) {}
 
-  async list(user: AuthUser, q: QueryTransactionsDto) {
+  list(user: AuthUser, q: QueryTransactionsDto) {
     // userId SIEMPRE del token, nunca de la petición.
+    return this.listScoped({ userId: user.userId }, q);
+  }
+
+  /** Listado paginado con filtros sobre un alcance arbitrario (p. ej. todos los usuarios, para ADMIN). */
+  async listScoped(
+    scope: Prisma.TransactionWhereInput,
+    q: QueryTransactionsDto,
+    include: Prisma.TransactionInclude = { category: true, account: true },
+  ) {
     const where: Prisma.TransactionWhereInput = {
-      userId: user.userId,
+      ...scope,
       ...(q.tipo && { tipo: q.tipo }),
       ...(q.categoria && { categoryId: q.categoria }),
       ...((q.desde || q.hasta) && { fecha: { gte: q.desde, lte: q.hasta } }),
@@ -22,7 +31,7 @@ export class TransactionsService {
         orderBy: { fecha: 'desc' },
         skip: (q.page - 1) * q.limit,
         take: q.limit,
-        include: { category: true, account: true },
+        include,
       }),
       this.prisma.transaction.count({ where }),
     ]);

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Balance</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Registra ingresos y gastos, sigue tus presupuestos y revisa tu resumen mensual.">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <!-- PWA: manifest, color de la barra del sistema e ícono para iOS. -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#db2777">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Balance">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Aplica el modo oscuro antes de pintar, para evitar un destello claro. -->
+  <script>
+    try {
+      var t = localStorage.getItem('gastos.theme');
+      if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('app-dark');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+  <noscript>Balance necesita JavaScript para funcionar.</noscript>
+</body>
+</html>

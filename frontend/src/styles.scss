@@ -1,0 +1,78 @@
+@import 'primeicons/primeicons.css';
+
+/* Colores propios encima de los tokens de PrimeNG (--p-*). */
+:root {
+  --app-bg: var(--p-surface-50);
+  --app-card: var(--p-surface-0);
+  --app-border: var(--p-surface-200);
+  --app-muted: var(--p-surface-500);
+  /* Dinero en la paleta de marca: el ingreso resalta en rosa y el gasto va en tinta;
+     el signo (+ / −) es la señal principal, el color solo acompaña. */
+  --app-ingreso: #be185d;
+  --app-gasto: #3f3f46;
+  --app-acento: #9d174d;
+  --app-error: #dc2626;
+  --app-radius: 14px;
+  color-scheme: light;
+}
+:root.app-dark {
+  --app-bg: var(--p-surface-950);
+  --app-card: var(--p-surface-900);
+  --app-border: var(--p-surface-800);
+  --app-muted: var(--p-surface-400);
+  --app-ingreso: #f9a8d4;
+  --app-gasto: #d4d4d8;
+  --app-acento: #f472b6;
+  --app-error: #f87171;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-feature-settings: 'tnum' 1; /* cifras tabulares: los montos se alinean */
+  background: var(--app-bg);
+  color: var(--p-text-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Páginas */
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+.page-header h1 { margin: 0; font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; }
+.page-header p { margin: 4px 0 0; color: var(--app-muted); font-size: 0.9rem; }
+
+/* Superficie de tarjeta plana con borde sutil */
+.surface {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+}
+.surface-pad { padding: 20px; }
+.surface h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.surface .surface-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+
+.ingreso { color: var(--app-ingreso); }
+.gasto { color: var(--app-gasto); }
+.negativo { color: var(--app-acento); font-weight: 600; }
+.muted { color: var(--app-muted); }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.empty { text-align: center; padding: 32px 16px; color: var(--app-muted); }
+.empty i { font-size: 1.6rem; display: block; margin-bottom: 8px; opacity: 0.6; }
+
+/* Formularios en diálogos */
+.form-grid { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.85rem; font-weight: 500; }
+.field small.error { color: var(--app-error); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* Tablas: sin fondo propio, heredan la tarjeta */
+.p-datatable .p-datatable-thead > tr > th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--app-muted); }
+
+/* Utilidades mínimas */
+.mb-3 { margin-bottom: 1rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mx-auto { margin-left: auto; margin-right: auto; }

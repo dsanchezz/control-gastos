@@ -5,3 +5,12 @@ dist/
 .DS_Store
 .angular/
 coverage/
+
+# Artefactos de compilación de TypeScript
+*.tsbuildinfo
+
+# Configuración generada desde frontend/.env (scripts/env.mjs)
+frontend/src/app/core/env.generated.ts
+
+# Binario del motor de Impeccable (se descarga al usarlo)
+.claude/skills/impeccable/scripts/bin/
