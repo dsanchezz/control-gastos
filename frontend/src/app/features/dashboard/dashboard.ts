@@ -67,8 +67,8 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
       dl.cifras div { flex-direction: column; align-items: flex-start; gap: 2px; border-bottom: none; padding: 6px 0; }
     }
 
-    .alerts { margin-bottom: 16px; border-left: 4px solid #fbb315; }
-    .alerts.has-excedido { border-left-color: #dc3c3d; }
+    .alerts { margin-bottom: 16px; border-left: 4px solid var(--estado-alerta); }
+    .alerts.has-excedido { border-left-color: var(--estado-excedido); }
     .alerts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px 24px; }
     .alerts li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
     .alerts li .bar { grid-column: 1 / -1; }
@@ -187,7 +187,7 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
             @for (b of alertas(); track b.id) {
               <li>
                 <span class="name">{{ b.categoria }}</span>
-                <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [severity]="estados[b.estado].severity" [rounded]="true" />
+                <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [class]="estados[b.estado].clase" [rounded]="true" />
                 <p-progressbar class="bar" [value]="min100(b.porcentaje)" [showValue]="false" [color]="estados[b.estado].color"
                   [attr.aria-label]="b.categoria + ': ' + b.porcentaje + '% del límite'" />
                 <small>{{ b.gastado | currency }} de {{ b.limite | currency }} · <span class="pct">{{ b.porcentaje }}%</span></small>

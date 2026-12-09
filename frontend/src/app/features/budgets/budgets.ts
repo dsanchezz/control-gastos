@@ -83,7 +83,7 @@ import { BudgetDialog } from './budget-dialog';
               <div class="top">
                 <span class="swatch" [style.background]="b.color"></span>
                 <span class="name">{{ b.categoria }}</span>
-                <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [severity]="estados[b.estado].severity" [rounded]="true" />
+                <p-tag [value]="estados[b.estado].label" [icon]="estados[b.estado].icon" [class]="estados[b.estado].clase" [rounded]="true" />
               </div>
               <div class="amounts">
                 <span><span class="gastado">{{ b.gastado | currency }}</span> <span class="de">de {{ b.limite | currency }}</span></span>

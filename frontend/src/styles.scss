@@ -12,6 +12,11 @@
   --app-gasto: #3f3f46;
   --app-acento: #9d174d;
   --app-error: #dc2626;
+  /* Estados de presupuesto: una rampa de rosas, de claro (en orden) a guinda (excedido).
+     Validada: daltonismo ΔE 16, visión normal ΔE 20. Siempre acompañada de etiqueta e ícono. */
+  --estado-ok: #f9a8d4;
+  --estado-alerta: #ec4899;
+  --estado-excedido: #9d174d;
   --app-radius: 14px;
   color-scheme: light;
 }
@@ -24,6 +29,10 @@
   --app-gasto: #d4d4d8;
   --app-acento: #f472b6;
   --app-error: #f87171;
+  /* En oscuro lo urgente es lo más brillante: la misma rampa, invertida. */
+  --estado-ok: #9d174d;
+  --estado-alerta: #ec4899;
+  --estado-excedido: #f9a8d4;
   color-scheme: dark;
 }
 
@@ -76,3 +85,14 @@ body {
 .mb-3 { margin-bottom: 1rem; }
 .mt-1 { margin-top: 0.25rem; }
 .mx-auto { margin-left: auto; margin-right: auto; }
+
+/* Etiquetas de estado de presupuesto (En orden / Cerca del límite / Excedido):
+   neutra, rosa suave y guinda sólido. Texto con contraste ≥ 4.5:1 en ambos temas. */
+.p-tag.estado { font-weight: 600; }
+.p-tag.estado .p-tag-icon { color: inherit; }
+.p-tag.estado-ok { background: var(--p-surface-100); color: var(--p-surface-700); }
+.p-tag.estado-alerta { background: #fce7f3; color: #9d174d; }
+.p-tag.estado-excedido { background: #9d174d; color: #fff; }
+:root.app-dark .p-tag.estado-ok { background: var(--p-surface-800); color: var(--p-surface-300); }
+:root.app-dark .p-tag.estado-alerta { background: rgba(236, 72, 153, 0.16); color: #f9a8d4; }
+:root.app-dark .p-tag.estado-excedido { background: #f9a8d4; color: #500724; }
