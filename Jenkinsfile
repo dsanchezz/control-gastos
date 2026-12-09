@@ -28,6 +28,20 @@ pipeline {
                 ENV_FILE = credentials("balance-${env.ENTORNO}")
             }
             stages {
+                stage('Validar credencial') {
+                    steps {
+                        // Evita desplegar el entorno equivocado si la credencial tiene el .env de otro
+                        sh '''
+                            set +x
+                            ENTORNO_CREDENCIAL=$(grep -E '^ENV_ENTORNO=' "${ENV_FILE}" | cut -d= -f2 | tr -d '[:space:]')
+                            if [ "${ENTORNO_CREDENCIAL}" != "${ENTORNO}" ]; then
+                                echo "La credencial balance-${ENTORNO} tiene ENV_ENTORNO=${ENTORNO_CREDENCIAL}; se esperaba ${ENTORNO}. Revisa el .env subido."
+                                exit 1
+                            fi
+                            echo "Credencial balance-${ENTORNO} correcta"
+                        '''
+                    }
+                }
                 stage('Detener servicios') {
                     steps {
                         echo 'Deteniendo contenedores...'
