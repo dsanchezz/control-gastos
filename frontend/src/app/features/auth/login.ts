@@ -18,7 +18,7 @@ import { AuthHero } from './auth-hero';
     <div class="panel">
       <div class="box">
         <div class="marca" aria-hidden="true"><img src="brand/logo.png" alt="" /> Balance</div>
-        <h1>Bienvenido de nuevo</h1>
+        <h1>Chicharrón preparado</h1>
         <p class="sub">Inicia sesión para ver tu balance.</p>
         <form [formGroup]="form" (ngSubmit)="submit()">
           <div class="field">
